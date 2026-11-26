@@ -26,8 +26,8 @@ watch(() => route.path, (newPath) => {
   fetchQuotaStatus();
 });
 
-const userRole = ref(sessionStorage.getItem('userRole') || 'USER');
-const userEmail = ref(sessionStorage.getItem('userEmail') || '求职者');
+const userRole = ref(localStorage.getItem('userRole') || 'USER');
+const userEmail = ref(localStorage.getItem('userEmail') || '求职者');
 const isAdmin = computed(() => userRole.value === 'ADMIN');
 
 // 免费体验额度状态
@@ -38,7 +38,7 @@ const quotaStatus = ref({
 });
 
 const fetchQuotaStatus = async () => {
-  if (!sessionStorage.getItem('accessToken')) return;
+  if (!localStorage.getItem('accessToken')) return;
   try {
     const res = await request.get<any, { dailyFreeLimit: number; todayUsedCalls: number; remainingFreeCalls: number }>('/api/ai/quota-status');
     if (res) {
@@ -159,10 +159,10 @@ const handleSelect = (key: string) => {
 };
 
 const handleLogout = () => {
-  sessionStorage.removeItem('accessToken');
-  sessionStorage.removeItem('refreshToken');
-  sessionStorage.removeItem('userRole');
-  sessionStorage.removeItem('userEmail');
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+  localStorage.removeItem('userRole');
+  localStorage.removeItem('userEmail');
   router.push('/login');
 };
 </script>

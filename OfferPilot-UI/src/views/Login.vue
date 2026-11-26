@@ -112,15 +112,10 @@ const handleLogin = async () => {
           account: loginForm.account.trim(),
           password: loginForm.password
         });
-        // 按标签页隔离登录会话，允许同浏览器不同标签页同时登录管理员与求职者账号
-        sessionStorage.setItem('accessToken', res.accessToken);
-        sessionStorage.setItem('refreshToken', res.refreshToken);
-        sessionStorage.setItem('userRole', res.role || 'USER');
-        sessionStorage.setItem('userEmail', res.email || loginForm.account.trim());
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('userRole');
-        localStorage.removeItem('userEmail');
+        localStorage.setItem('accessToken', res.accessToken);
+        localStorage.setItem('refreshToken', res.refreshToken);
+        localStorage.setItem('userRole', res.role || 'USER');
+        localStorage.setItem('userEmail', res.email || loginForm.account.trim());
         ElMessage.success('欢迎回来！');
         
         // 角色分流：管理员直接进入监控管理台，普通求职者进入个人工作台
