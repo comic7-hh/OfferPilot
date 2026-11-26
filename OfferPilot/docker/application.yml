@@ -1,0 +1,43 @@
+server:
+  port: 9999
+spring:
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: 6379
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+      database: 0
+  devtools:
+    restart:
+      enabled: false
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+jwt:
+  secret: ${JWT_SECRET}
+  access-expiration: 7200000
+  refresh-expiration: 604800000
+ai:
+  proxy:
+    api-key: ${AI_PROXY_API_KEY}
+    url: ${AI_PROXY_URL:https://api.deepseek.com/chat/completions}
+    model: ${AI_PROXY_MODEL:deepseek-chat}
+app:
+  upload:
+    resumes: /app/uploads/resumes
+    jobs: /app/uploads/jobs

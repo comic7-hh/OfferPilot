@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="6" y1="58" x2="58" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="52%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="wingShade" x1="22" y1="44" x2="44" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD" />
+      <stop offset="100%" stop-color="#DBEAFE" />
+    </linearGradient>
+  </defs>
+  <!-- 超椭圆徽章底座 -->
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#bgGrad)" />
+  <rect x="4" y="4" width="56" height="56" rx="15" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
+  <!-- 航迹弧线 -->
+  <path d="M13 48C20 46 28 40 35 31" stroke="#BAE6FD" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" />
+  <!-- 领航机翼内折阴影面 -->
+  <path d="M27.5 35.5L48.5 15.5L32.5 47.5L27.5 35.5Z" fill="url(#wingShade)" />
+  <!-- 领航机翼主亮面 -->
+  <path d="M13.5 29.5L48.5 15.5L27.5 35.5L13.5 29.5Z" fill="#FFFFFF" />
+  <!-- 尾翼折角 -->
+  <path d="M27.5 35.5L25.5 45.5L31.2 40.2" fill="#60A5FA" />
+  <!-- 领航星芒 -->
+  <path d="M50 10L51.3 13.7L55 15L51.3 16.3L50 20L48.7 16.3L45 15L48.7 13.7L50 10Z" fill="#FDE047" />
+</svg>

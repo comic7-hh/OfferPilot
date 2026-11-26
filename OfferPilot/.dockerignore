@@ -1,0 +1,8 @@
+**/target/*
+!offer-server/target/offer-server-1.0-SNAPSHOT.jar
+.git
+.idea
+uploads
+**/*.env
+offer-server/src/main/resources/application.yml
+offer-server/tessdata

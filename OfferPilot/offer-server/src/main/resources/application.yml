@@ -1,0 +1,45 @@
+server:
+  port: 9999
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:offer_pilot}?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+  devtools:
+    restart:
+      enabled: true
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+jwt:
+  # 支持明文或 ENC(...) AES-256-GCM 密文（需配合环境变量 CONFIG_MASTER_KEY）
+  secret: "${JWT_SECRET:REPLACE_WITH_64_CHAR_RANDOM_JWT_SECRET_OR_ENC_CIPHERTEXT}"
+  access-expiration: 7200000
+  refresh-expiration: 604800000
+
+# AI Configuration（所有密钥建议通过环境变量或 ENC(...) 密文注入）
+ai:
+  proxy:
+    api-key: "${AI_PROXY_API_KEY:REPLACE_WITH_YOUR_DEEPSEEK_API_KEY}"
+    url: "${AI_PROXY_URL:https://api.deepseek.com/chat/completions}"
+    model: "${AI_PROXY_MODEL:deepseek-chat}"

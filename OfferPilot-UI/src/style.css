@@ -1,0 +1,211 @@
+/* 全局圆角与柔和现代质感设计规范 */
+* {
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* 1. 弹窗 (Dialog)、抽屉与确认框 (MessageBox) */
+.el-dialog, .el-message-box {
+  border-radius: 22px !important;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.12) !important;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+}
+
+.el-overlay {
+  backdrop-filter: blur(6px);
+  background-color: rgba(15, 23, 42, 0.28) !important;
+}
+
+.el-dialog__header, .el-message-box__header {
+  padding: 22px 24px 14px !important;
+  margin-right: 0 !important;
+}
+.el-dialog__title, .el-message-box__title {
+  font-weight: 700 !important;
+  color: #0f172a !important;
+}
+
+/* 2. 全局按钮圆角化（未加 round/circle 的普通按钮统一 12px 圆角） */
+.el-button:not(.is-circle):not(.is-round):not(.is-link):not(.is-text) {
+  border-radius: 12px !important;
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.el-dialog__footer .el-button:not(.is-round),
+.el-message-box__btns .el-button:not(.is-round) {
+  border-radius: 12px !important;
+  padding: 9px 20px !important;
+  height: auto !important;
+}
+
+/* 3. 全局输入框、选择器、文本域圆角与柔和底色 */
+.el-input__wrapper,
+.el-select__wrapper {
+  border-radius: 12px !important;
+  background-color: #f8fafc !important;
+  box-shadow: 0 0 0 1px #e2e8f0 inset !important;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  transition: all 0.2s ease !important;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  background-color: #f1f5f9 !important;
+  box-shadow: 0 0 0 1px #cbd5e1 inset !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 1.5px #3b82f6 inset, 0 0 0 4px rgba(59, 130, 246, 0.1) !important;
+}
+
+.el-textarea__inner {
+  border-radius: 14px !important;
+  background-color: #f8fafc !important;
+  box-shadow: 0 0 0 1px #e2e8f0 inset !important;
+  padding: 12px 14px !important;
+  transition: all 0.2s ease !important;
+}
+
+.el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px #cbd5e1 inset !important;
+}
+
+.el-textarea__inner:focus {
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 1.5px #3b82f6 inset, 0 0 0 4px rgba(59, 130, 246, 0.1) !important;
+}
+
+/* 4. 数字步进器 (InputNumber) 去除生硬方格，改为一体圆角胶囊盒 */
+.el-input-number {
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+.el-input-number .el-input__wrapper {
+  border-radius: 12px !important;
+}
+.el-input-number__decrease,
+.el-input-number__increase {
+  background: #eff3f8 !important;
+  border: none !important;
+  color: #334155 !important;
+  border-radius: 9px !important;
+  top: 4px !important;
+  bottom: 4px !important;
+  height: auto !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+.el-input-number__decrease { left: 4px !important; }
+.el-input-number__increase { right: 4px !important; }
+.el-input-number__decrease:hover,
+.el-input-number__increase:hover {
+  background: #dbeafe !important;
+  color: #2563eb !important;
+}
+
+/* 5. 分段单选按钮组 (RadioButton Group) 升级为 iOS 圆角胶囊分段器 */
+.el-radio-group {
+  background: #edf2f7;
+  padding: 4px;
+  border-radius: 14px;
+  gap: 4px;
+}
+.el-radio-button__inner {
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #475569 !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transition: all 0.2s ease !important;
+}
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: #ffffff !important;
+  color: #2563eb !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* 6. 下拉弹出框、标签、警告条、表格与折叠面板圆角化 */
+.el-popper {
+  border-radius: 16px !important;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.09) !important;
+  border: 1px solid #e2e8f0 !important;
+  overflow: hidden;
+}
+.el-select-dropdown__item {
+  border-radius: 9px !important;
+  margin: 2px 6px !important;
+}
+.el-dropdown-menu {
+  border-radius: 14px !important;
+  padding: 6px !important;
+}
+.el-dropdown-menu__item {
+  border-radius: 9px !important;
+  margin: 2px 4px !important;
+}
+.el-alert {
+  border-radius: 14px !important;
+}
+.el-tag:not(.is-round) {
+  border-radius: 8px !important;
+}
+.el-table {
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+.el-collapse {
+  border-top: none !important;
+  border-bottom: none !important;
+}
+.el-collapse-item {
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  border-radius: 14px;
+  padding: 0 16px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.el-collapse-item__header,
+.el-collapse-item__wrap {
+  background: transparent !important;
+  border-bottom: none !important;
+}
+.el-upload-dragger {
+  border-radius: 18px !important;
+}
+
+/* 7. 全局打印安全兜底：彻底屏蔽所有悬浮弹窗、通知与导航外壳 */
+@media print {
+  .layout-header,
+  .layout-aside,
+  .el-message,
+  .el-notification,
+  .el-overlay,
+  .el-popper,
+  .no-print {
+    display: none !important;
+  }
+  html, body, #app, .layout-container, .main-body, .layout-main {
+    background: #ffffff !important;
+    height: auto !important;
+    width: 100% !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}

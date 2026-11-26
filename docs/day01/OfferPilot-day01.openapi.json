@@ -1,0 +1,1416 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OfferPilot Day01 核心接口教学集合",
+    "version": "2026-11-10",
+    "description": "基于当前本地源码整理的核心接口子集，不是自动生成的全量文档。复杂业务响应使用通用对象，不保证穷尽所有字段。未在本次重新执行在线接口验证。业务错误可能仍返回 HTTP 200，请检查 code。请求创建/解析接口会写数据或消耗 AI 额度；使用独立测试用户和脱敏数据。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18080",
+      "description": "全容器本地 UI 代理入口"
+    },
+    {
+      "url": "http://127.0.0.1:9999",
+      "description": "直连 Spring Boot，亦用于 IDEA 开发"
+    },
+    {
+      "url": "http://localhost:5173",
+      "description": "Vite dev 常用地址，以实际终端端口为准"
+    }
+  ],
+  "tags": [
+    {
+      "name": "认证"
+    },
+    {
+      "name": "简历"
+    },
+    {
+      "name": "岗位"
+    },
+    {
+      "name": "AI 简历优化"
+    },
+    {
+      "name": "模拟面试"
+    },
+    {
+      "name": "面试报告"
+    },
+    {
+      "name": "学习计划"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/auth/captcha": {
+      "get": {
+        "tags": [
+          "认证"
+        ],
+        "operationId": "getCaptcha",
+        "summary": "获取注册验证码",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CaptchaResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "description": "UUID 与图片必须配套使用，验证码保存于 Redis，有效期 5 分钟。"
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "认证"
+        ],
+        "operationId": "register",
+        "summary": "注册普通用户",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StringResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              }
+            }
+          }
+        },
+        "description": "验证码校验通过后注册，默认 USER。验证码只能按当前使用规则验证，示例不填假验证码。"
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "认证"
+        ],
+        "operationId": "login",
+        "summary": "账号密码登录",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LoginResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          }
+        },
+        "description": "登录本身不要求验证码。支持用户名、邮箱或手机号；不要在共享集合里保存密码或 Token。"
+      }
+    },
+    "/api/resumes/upload": {
+      "post": {
+        "tags": [
+          "简历"
+        ],
+        "operationId": "uploadResume",
+        "summary": "上传并解析脱敏简历",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StringResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "会持久化并调用解析 / AI，可能计费。data 当前为 JSON 字符串；先核对响应类型。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "简历文件，单文件上限 20 MB；使用受支持格式的脱敏样本"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/list": {
+      "get": {
+        "tags": [
+          "简历"
+        ],
+        "operationId": "listResumes",
+        "summary": "获取当前用户简历列表",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ArrayResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "包含主记录与最新版本内容。parsedContent 当前可能是 JSON 字符串，请按实际返回类型处理。"
+      }
+    },
+    "/api/jobs/parse": {
+      "post": {
+        "tags": [
+          "岗位"
+        ],
+        "operationId": "parseJob",
+        "summary": "解析岗位 JD",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StringResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "只提供有效文件或有效 JD 文本；可能调用外部 AI。解析结果需通过保存接口存入岗位。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "可选 JD 文件"
+                  },
+                  "jdText": {
+                    "type": "string",
+                    "description": "可选岗位文本，与文件至少选一种"
+                  },
+                  "jobName": {
+                    "type": "string",
+                    "description": "可选岗位名称"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "file"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "jdText"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/add": {
+      "post": {
+        "tags": [
+          "岗位"
+        ],
+        "operationId": "saveJob",
+        "summary": "保存或更新本人岗位",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobSaveInput"
+              }
+            }
+          }
+        },
+        "description": "当前使用 saveOrUpdate。新建不带 id，更新必须是自己的记录；不要由客户端声明 userId。"
+      }
+    },
+    "/api/jobs/list": {
+      "get": {
+        "tags": [
+          "岗位"
+        ],
+        "operationId": "listJobs",
+        "summary": "获取当前用户岗位列表",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ArrayResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}/status": {
+      "put": {
+        "tags": [
+          "岗位"
+        ],
+        "operationId": "updateJobStatus",
+        "summary": "设置岗位投递阶段",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "description": "当前用户可访问的记录 ID"
+            },
+            "description": "id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "applicationStatus": {
+                    "$ref": "#/components/schemas/JobStatus"
+                  }
+                },
+                "required": [
+                  "applicationStatus"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume-revisions/generate": {
+      "post": {
+        "tags": [
+          "AI 简历优化"
+        ],
+        "operationId": "generateResumeRevision",
+        "summary": "生成岗位匹配优化建议",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StringResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionGenerateInput"
+              }
+            }
+          }
+        },
+        "description": "调用 AI，返回 JSON 字符串；生成建议不等于已采纳。"
+      }
+    },
+    "/api/resume-revisions/apply": {
+      "post": {
+        "tags": [
+          "AI 简历优化"
+        ],
+        "operationId": "applyResumeRevision",
+        "summary": "采纳简历内容或生成岗位分支",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RevisionApplyResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionApplyInput"
+              }
+            }
+          }
+        },
+        "description": "不带 jobId 追加 VERSION；带 jobId 创建 BRANCH。沿用原文件路径，不物理复制上传文件。"
+      }
+    },
+    "/api/interviews": {
+      "get": {
+        "tags": [
+          "模拟面试"
+        ],
+        "operationId": "listInterviews",
+        "summary": "获取最近面试会话",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ArrayResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "最近 50 条摘要，不等同于所有题目详情。"
+      },
+      "post": {
+        "tags": [
+          "模拟面试"
+        ],
+        "operationId": "createInterview",
+        "summary": "创建文字模拟面试",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewStart"
+              }
+            }
+          }
+        },
+        "description": "需要本人简历和岗位。生成 3～8 题并保存快照；requestId 用于重复请求识别。会调用 AI。"
+      }
+    },
+    "/api/interviews/{sessionId}": {
+      "get": {
+        "tags": [
+          "模拟面试"
+        ],
+        "operationId": "getInterview",
+        "summary": "获取面试详情",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "description": "当前用户可访问的记录 ID"
+            },
+            "description": "面试会话 ID（不是独立报告 ID）"
+          }
+        ],
+        "description": "会话过程中仅返回当前可见内容，不暴露未来题目和 rubric。"
+      }
+    },
+    "/api/interviews/{sessionId}/answers": {
+      "post": {
+        "tags": [
+          "模拟面试"
+        ],
+        "operationId": "submitInterviewAnswer",
+        "summary": "提交当前题目回答",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "description": "当前用户可访问的记录 ID"
+            },
+            "description": "面试会话 ID（不是独立报告 ID）"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewAnswer"
+              }
+            }
+          }
+        },
+        "description": "按顺序提交，questionIndex 从 0 开始。会调用 AI 评价并推进会话，避免随意多次点击。"
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "tags": [
+          "面试报告"
+        ],
+        "operationId": "listReports",
+        "summary": "获取已完成面试报告列表",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ArrayResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "最近 100 个已完成面试记录，没有单独的报告主表。"
+      }
+    },
+    "/api/reports/{sessionId}": {
+      "get": {
+        "tags": [
+          "面试报告"
+        ],
+        "operationId": "getReport",
+        "summary": "获取完成面试的复盘报告",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "description": "当前用户可访问的记录 ID"
+            },
+            "description": "面试会话 ID（不是独立报告 ID）"
+          }
+        ],
+        "description": "包含问题、反馈、分类分数、focusQuestions、scoreMethod 等。0 分参与均值；当前完成报告补充返回 rubric。"
+      }
+    },
+    "/api/learning-plans": {
+      "get": {
+        "tags": [
+          "学习计划"
+        ],
+        "operationId": "listLearningPlans",
+        "summary": "获取当前用户计划",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ArrayResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "最近 50 条，包含进度统计；详情接口提供任务。"
+      },
+      "post": {
+        "tags": [
+          "学习计划"
+        ],
+        "operationId": "createLearningPlan",
+        "summary": "根据完成报告创建计划",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanCreate"
+              }
+            }
+          }
+        },
+        "description": "同一用户同一面试只生成一份计划；已存在时返回原计划和进度。优先低分、每题三阶段，不额外调用 AI。"
+      }
+    },
+    "/api/learning-plans/{planId}": {
+      "get": {
+        "tags": [
+          "学习计划"
+        ],
+        "operationId": "getLearningPlan",
+        "summary": "获取计划与任务详情",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "description": "当前用户可访问的记录 ID"
+            },
+            "description": "planId"
+          }
+        ]
+      }
+    },
+    "/api/learning-plans/{planId}/tasks/{taskId}": {
+      "put": {
+        "tags": [
+          "学习计划"
+        ],
+        "operationId": "setLearningTaskState",
+        "summary": "完成或撤销本人计划任务",
+        "responses": {
+          "200": {
+            "description": "当前实现通常以 HTTP 200 返回 Result；code=200 才成功，code=500 为业务失败。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ObjectResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "description": "当前用户可访问的记录 ID"
+            },
+            "description": "planId"
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "description": "当前用户可访问的记录 ID"
+            },
+            "description": "taskId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskState"
+              }
+            }
+          }
+        },
+        "description": "必须属于本人计划。显式 completed=true/false，重复相同状态不作为切换命令。"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "填登录返回的 accessToken 本身。刷新接口尚未实现。"
+      }
+    },
+    "schemas": {
+      "LoginInput": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "用户名、邮箱或手机号",
+            "example": "demo-user"
+          },
+          "password": {
+            "type": "string",
+            "description": "填写本地学习账号密码，不保存到共享环境",
+            "format": "password",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "account",
+          "password"
+        ]
+      },
+      "RegisterInput": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "注册账号：邮箱或手机号",
+            "example": "student@example.com"
+          },
+          "username": {
+            "type": "string",
+            "description": "用户名",
+            "example": "offerpilot-student"
+          },
+          "password": {
+            "type": "string",
+            "description": "注册密码",
+            "format": "password",
+            "writeOnly": true
+          },
+          "captchaCode": {
+            "type": "string",
+            "description": "读取当前图片后填写的验证码，忽略大小写"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "与当前验证码图片同时获取的 UUID"
+          }
+        },
+        "required": [
+          "account",
+          "username",
+          "password",
+          "captchaCode",
+          "uuid"
+        ]
+      },
+      "CaptchaData": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "与验证码对应的 UUID"
+          },
+          "base64Img": {
+            "type": "string",
+            "description": "图片 data URL，可在页面中展示"
+          }
+        }
+      },
+      "LoginData": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "访问凭证，不公开、不入库"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "当前返回但尚无刷新接口；不表示已支持自动续期"
+          },
+          "email": {
+            "type": "string",
+            "description": "用户邮箱，手机号注册用户可能为 null",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "description": "用户角色",
+            "enum": [
+              "USER",
+              "ADMIN"
+            ]
+          }
+        }
+      },
+      "JobStatus": {
+        "type": "string",
+        "description": "岗位投递阶段",
+        "enum": [
+          "PENDING",
+          "APPLIED",
+          "WRITTEN_TEST",
+          "INTERVIEWING",
+          "OFFER",
+          "REJECTED"
+        ]
+      },
+      "JobSaveInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "已有岗位 ID；仅更新本人记录时提供",
+            "nullable": true
+          },
+          "jobName": {
+            "type": "string",
+            "description": "岗位名称"
+          },
+          "rawContent": {
+            "type": "string",
+            "description": "岗位原文"
+          },
+          "parsedJd": {
+            "type": "string",
+            "description": "序列化后的 JD JSON 字符串，不是对象",
+            "example": "{\"skills\":[\"Java\",\"MySQL\"]}"
+          },
+          "applicationStatus": {
+            "$ref": "#/components/schemas/JobStatus"
+          }
+        },
+        "description": "当前控制器直接接收 JobInfo。首次保存建议提供 jobName、rawContent、parsedJd；id 存在时可能更新记录。userId 由后端当前身份写入，不应由客户端提供。"
+      },
+      "RevisionGenerateInput": {
+        "type": "object",
+        "properties": {
+          "resumeId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "本人的简历 ID"
+          },
+          "jobId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "本人的目标岗位 ID"
+          }
+        },
+        "required": [
+          "resumeId",
+          "jobId"
+        ]
+      },
+      "RevisionApplyInput": {
+        "type": "object",
+        "properties": {
+          "resumeId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "原简历 ID"
+          },
+          "jobId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "可省略；存在则新建定制分支",
+            "nullable": true
+          },
+          "appliedJson": {
+            "type": "string",
+            "description": "优化后完整内容的 JSON 字符串",
+            "example": "{\"summary\":\"仅供脱敏测试的岗位定制内容\"}"
+          }
+        },
+        "required": [
+          "resumeId",
+          "appliedJson"
+        ]
+      },
+      "RevisionApplyData": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "VERSION 追加版本，BRANCH 新建主记录",
+            "enum": [
+              "VERSION",
+              "BRANCH"
+            ]
+          },
+          "resumeId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "采纳结果对应的主记录 ID"
+          },
+          "title": {
+            "type": "string",
+            "description": "结果简历标题"
+          },
+          "versionNum": {
+            "type": "integer",
+            "description": "结果版本号",
+            "minimum": 1
+          }
+        }
+      },
+      "InterviewStart": {
+        "type": "object",
+        "properties": {
+          "resumeId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "本人的简历 ID"
+          },
+          "jobId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "本人的目标岗位 ID"
+          },
+          "difficulty": {
+            "type": "string",
+            "description": "难度，使用实际中文值",
+            "enum": [
+              "基础",
+              "进阶",
+              "挑战"
+            ]
+          },
+          "questionCount": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 8,
+            "example": 3,
+            "description": "题目数量"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "客户端新建 UUID；同一创建请求重试复用此值，新面试更换",
+            "format": "uuid",
+            "pattern": "^[a-fA-F0-9-]{36}$"
+          }
+        },
+        "required": [
+          "resumeId",
+          "jobId",
+          "difficulty",
+          "questionCount",
+          "requestId"
+        ]
+      },
+      "InterviewAnswer": {
+        "type": "object",
+        "properties": {
+          "questionIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "从 0 开始，应为当前待答题目序号"
+          },
+          "answer": {
+            "type": "string",
+            "description": "本人回答，不得为空白",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        },
+        "required": [
+          "questionIndex",
+          "answer"
+        ]
+      },
+      "PlanCreate": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "本人的已完成面试会话 ID"
+          },
+          "durationDays": {
+            "type": "integer",
+            "enum": [
+              7,
+              14,
+              30
+            ],
+            "example": 7,
+            "description": "已有计划时返回原计划，不重新分配周期"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "可省略；当天到未来 90 天内，勿复制过期日期",
+            "format": "date"
+          }
+        },
+        "required": [
+          "sessionId",
+          "durationDays"
+        ]
+      },
+      "TaskState": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "boolean",
+            "description": "显式设置 true 完成或 false 撤销",
+            "example": true
+          }
+        },
+        "required": [
+          "completed"
+        ]
+      },
+      "BusinessObject": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "复杂业务对象的教学占位结构，嵌套字段以源码和真实响应为准"
+      },
+      "BusinessError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              500
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "description": "业务错误信息"
+          },
+        "data": {
+          "nullable": true,
+          "description": "业务失败时通常为 null",
+          "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "msg"
+        ]
+      },
+      "CaptchaResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "description": "业务提示，通常为 success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CaptchaData"
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ]
+      },
+      "LoginResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "description": "业务提示，通常为 success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LoginData"
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ]
+      },
+      "StringResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "description": "业务提示，通常为 success"
+          },
+          "data": {
+            "type": "string",
+            "description": "字符串结果；解析与 AI 接口可能是序列化 JSON"
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ]
+      },
+      "ObjectResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "description": "业务提示，通常为 success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BusinessObject"
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ]
+      },
+      "ArrayResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "description": "业务提示，通常为 success"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessObject"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ]
+      },
+      "RevisionApplyResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "description": "业务提示，通常为 success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RevisionApplyData"
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ]
+      }
+    }
+  }
+}
