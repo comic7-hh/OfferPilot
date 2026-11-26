@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { ElMessage } from 'element-plus';
 import { Refresh, User, Document, Aim, Cpu, CircleCheck } from '@element-plus/icons-vue';
 import { getAdminOverviewStats } from '../../api/admin';
 import type { OverviewStats } from '../../api/admin';
@@ -22,8 +21,8 @@ const fetchStats = async () => {
   try {
     const res = await getAdminOverviewStats();
     stats.value = res;
-  } catch (error: any) {
-    ElMessage.error(error.message || '获取监控数据失败');
+  } catch {
+    // 全局响应拦截器已统一提示错误，避免重复双弹窗
   } finally {
     loading.value = false;
   }

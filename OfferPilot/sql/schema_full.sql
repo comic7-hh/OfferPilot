@@ -125,3 +125,25 @@ CREATE TABLE IF NOT EXISTS `sys_audit_log` (
   KEY `idx_audit_module` (`module`),
   KEY `idx_audit_operator` (`operator_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统全局审计日志表';
+
+-- 8. 个人高频面试错题本表
+CREATE TABLE IF NOT EXISTS `interview_question_bank` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `user_id` BIGINT NOT NULL COMMENT '所属用户ID',
+  `session_id` BIGINT NOT NULL DEFAULT 0 COMMENT '来源面试场次ID',
+  `question_index` INT NOT NULL DEFAULT 0 COMMENT '来源题目序号',
+  `job_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '关联目标岗位名称',
+  `category` VARCHAR(100) NOT NULL DEFAULT '综合考察' COMMENT '考察维度',
+  `is_follow_up` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否为深挖追问题',
+  `source_score` INT NOT NULL DEFAULT 0 COMMENT '原题得分',
+  `question` TEXT NOT NULL COMMENT '面试题目',
+  `user_answer` TEXT NULL COMMENT '我的原回答',
+  `improvements` TEXT NULL COMMENT 'AI改进建议',
+  `sample_answer` TEXT NULL COMMENT '参考高分回答',
+  `user_note` TEXT NULL COMMENT '个人复盘背诵笔记',
+  `mastered` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '掌握状态: 0待攻克 1已掌握',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_qbank_source` (`user_id`, `session_id`, `question_index`),
+  KEY `idx_qbank_user_status` (`user_id`, `mastered`, `updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='个人高频面试错题本';

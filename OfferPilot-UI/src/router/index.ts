@@ -112,4 +112,21 @@ router.afterEach((to) => {
   document.title = pageTitle ? `${pageTitle} · OfferPilot` : 'OfferPilot · 智能求职领航平台';
 });
 
+router.onError((error, to) => {
+  const msg = String(error?.message || error || '');
+  const isChunkError =
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('Unable to preload CSS') ||
+    msg.includes('error loading dynamically imported module');
+  if (isChunkError && to?.fullPath) {
+    const key = 'offerpilot_chunk_reload_at';
+    const last = Number(sessionStorage.getItem(key) || '0');
+    if (Date.now() - last > 10000) {
+      sessionStorage.setItem(key, String(Date.now()));
+      window.location.assign(to.fullPath);
+    }
+  }
+});
+
 export default router;

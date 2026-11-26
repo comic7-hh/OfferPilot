@@ -12,6 +12,7 @@ import { listJobs } from '../../api/jobs';
 import { listResumes } from '../../api/resume';
 import { listInterviews } from '../../api/interview';
 import type { InterviewSummary } from '../../api/interview';
+import ScoreTrendChart from '../../components/charts/ScoreTrendChart.vue';
 
 const router = useRouter();
 const loading = ref(true);
@@ -97,6 +98,19 @@ const interviewScore = computed(() => {
   const total = completed.reduce((acc, cur) => acc + (cur.averageScore || 0), 0);
   return Math.round(total / completed.length);
 });
+
+const dashboardTrendPoints = computed(() =>
+  interviewsList.value
+    .filter(i => i.status === 'COMPLETED' && typeof i.averageScore === 'number')
+    .slice(0, 8)
+    .reverse()
+    .map(i => ({
+      id: i.id,
+      label: i.jobName || '模拟面试',
+      dateText: i.createdAt ? i.createdAt.slice(5, 10) : `#${i.id}`,
+      score: i.averageScore || 0
+    }))
+);
 
 // 总进度
 const overallProgress = computed(() => {
@@ -510,6 +524,27 @@ const handleContinueInterview = () => {
             </div>
           </el-col>
         </el-row>
+
+        <!-- 模拟面试成长曲线与错题本快捷入口 -->
+        <div class="panel-card hover-up">
+          <div class="panel-header mini">
+            <div class="header-with-badge">
+              <h3>📈 模拟面试得分成长曲线</h3>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <el-button size="small" round plain type="primary" @click="navigateTo('/reports?tab=bank')">
+                📓 个人高频错题本
+              </el-button>
+              <el-link :underline="false" type="primary" @click="navigateTo('/reports')" class="view-all-link">
+                复盘中心 <el-icon><ArrowRight/></el-icon>
+              </el-link>
+            </div>
+          </div>
+          <ScoreTrendChart
+            :points="dashboardTrendPoints"
+            @select="(id) => router.push({ path: '/reports', query: { report: id } })"
+          />
+        </div>
 
       </el-col>
 

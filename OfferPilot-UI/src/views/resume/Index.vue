@@ -17,6 +17,16 @@ const versionList = ref<ResumeVersionItem[]>([]);
 const selectedVersionNum = ref<number | null>(null);
 const rollingBack = ref(false);
 
+// 多套高保真 A4 简历模板切换（classic: 经典蓝白 | minimal: 极简黑白 | modern: 现代技术）
+type ResumeTpl = 'classic' | 'minimal' | 'modern';
+const savedTpl = localStorage.getItem('offerpilot_resume_tpl') as ResumeTpl | null;
+const resumeTemplate = ref<ResumeTpl>(
+  savedTpl && ['classic', 'minimal', 'modern'].includes(savedTpl) ? savedTpl : 'classic'
+);
+watch(resumeTemplate, val => {
+  try { localStorage.setItem('offerpilot_resume_tpl', val); } catch { /* ignore */ }
+});
+
 const latestVersionNum = computed(() =>
   versionList.value.length > 0 ? versionList.value[0].versionNum : (selectedResume.value?.versionNum || 1)
 );
@@ -337,6 +347,11 @@ const handleExportPdf = () => {
               </el-select>
             </div>
             <div class="toolbar-right">
+              <el-radio-group v-model="resumeTemplate" size="small" aria-label="简历导出模板风格">
+                <el-radio-button value="classic">经典蓝白</el-radio-button>
+                <el-radio-button value="minimal">极简黑白</el-radio-button>
+                <el-radio-button value="modern">现代技术</el-radio-button>
+              </el-radio-group>
               <el-button type="primary" :icon="Printer" round @click="handleExportPdf">导出高清 PDF</el-button>
               <el-button :icon="Edit" round @click="openEditDialog">编辑简历</el-button>
               <el-button :icon="Delete" type="danger" plain circle @click="handleDeleteResume"></el-button>
@@ -354,12 +369,30 @@ const handleExportPdf = () => {
             </div>
           </div>
 
-          <!-- A4 商务蓝白高保真简历纸张 -->
-          <article class="resume-paper">
-            <!-- 顶部经典深蓝双段装饰横条 -->
-            <div class="paper-top-bar">
+          <!-- A4 多主题高保真简历纸张 -->
+          <article class="resume-paper" :class="`tpl-${resumeTemplate}`">
+            <!-- 经典蓝白专属双段顶栏 -->
+            <div v-if="resumeTemplate === 'classic'" class="paper-top-bar">
               <span class="bar-left"></span>
               <span class="bar-right"></span>
+            </div>
+
+            <!-- 现代技术风专属深色极客抬头横幅 -->
+            <div v-if="resumeTemplate === 'modern' && !activeParsed['原始内容']" class="modern-hero-header">
+              <div class="modern-hero-main">
+                <div class="modern-name-row">
+                  <h1 class="modern-name">{{ activeParsed['姓名'] || activeParsed.name || '个人简历' }}</h1>
+                  <span v-if="activeParsed['求职意向']" class="modern-intent-pill">{{ activeParsed['求职意向'] }}</span>
+                </div>
+                <div class="modern-meta-grid">
+                  <span v-for="(item, idx) in personalInfoPairs.filter(p => !['姓　　名', '求职意向'].includes(p.label))" :key="idx">
+                    {{ item.label.replace(/　/g, '') }}：{{ item.value }}
+                  </span>
+                </div>
+              </div>
+              <div v-if="selectedResume.avatarBase64" class="modern-avatar-box">
+                <img :src="selectedResume.avatarBase64" alt="个人证件照" class="portrait-img" />
+              </div>
             </div>
 
             <div v-if="activeParsed['原始内容']" class="paper-body">
@@ -367,8 +400,26 @@ const handleExportPdf = () => {
             </div>
 
             <div v-else class="paper-body">
-              <!-- 1. 个人信息 (Personal Info) -->
-              <section class="r-section">
+              <!-- 极简大厂黑白风专属居中姓名抬头 -->
+              <header v-if="resumeTemplate === 'minimal'" class="minimal-hero-header">
+                <div class="minimal-hero-main">
+                  <h1 class="minimal-name">{{ activeParsed['姓名'] || activeParsed.name || '个人简历' }}</h1>
+                  <p class="minimal-contact-line">
+                    {{
+                      personalInfoPairs
+                        .filter(p => p.label !== '姓　　名')
+                        .map(p => `${p.label.replace(/　/g, '')}：${p.value}`)
+                        .join('  |  ')
+                    }}
+                  </p>
+                </div>
+                <div v-if="selectedResume.avatarBase64" class="minimal-avatar-box">
+                  <img :src="selectedResume.avatarBase64" alt="个人证件照" class="portrait-img" />
+                </div>
+              </header>
+
+              <!-- 1. 个人信息 (仅经典蓝白模板独立分节展示) -->
+              <section v-if="resumeTemplate === 'classic'" class="r-section">
                 <div class="r-sec-head">
                   <span class="r-sec-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -923,6 +974,121 @@ const handleExportPdf = () => {
   border-radius: 14px;
   padding: 14px 16px 4px;
   margin-bottom: 12px;
+}
+
+/* ===== 模板二：极简大厂黑白 (ATS 友好风) ===== */
+.resume-paper.tpl-minimal {
+  color: #111827;
+}
+.minimal-hero-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid #111827;
+}
+.minimal-hero-main {
+  flex: 1;
+  text-align: center;
+}
+.minimal-name {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #000000;
+}
+.minimal-contact-line {
+  margin: 0;
+  font-size: 12.5px;
+  color: #374151;
+  line-height: 1.65;
+}
+.minimal-avatar-box {
+  width: 78px;
+  flex-shrink: 0;
+  border: 1px solid #d1d5db;
+  padding: 2px;
+}
+.resume-paper.tpl-minimal .r-sec-icon {
+  display: none;
+}
+.resume-paper.tpl-minimal .r-sec-title {
+  color: #000000;
+  border-bottom: 1.5px solid #111827;
+  font-size: 15.5px;
+  letter-spacing: 0.5px;
+}
+.resume-paper.tpl-minimal .r-sec-title span {
+  color: #4b5563;
+  font-weight: 500;
+  font-size: 13px;
+}
+.resume-paper.tpl-minimal .bullet-dot {
+  color: #111827;
+}
+
+/* ===== 模板三：现代紧凑技术风 (青黛极客版) ===== */
+.modern-hero-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #0f766e 100%);
+  color: #ffffff;
+  padding: 24px 38px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+.modern-hero-main {
+  flex: 1;
+}
+.modern-name-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.modern-name {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.modern-intent-pill {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.modern-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 20px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.9);
+}
+.modern-avatar-box {
+  width: 84px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  background: #ffffff;
+}
+.resume-paper.tpl-modern .r-sec-icon {
+  border-color: #0f766e;
+  color: #0f766e;
+  background: #f0fdfa;
+}
+.resume-paper.tpl-modern .r-sec-title {
+  color: #0f766e;
+  border-bottom: 1.5px solid #99f6e4;
+}
+.resume-paper.tpl-modern .bullet-dot {
+  color: #0f766e;
 }
 
 /* ===== 纯净高保真 A4 打印专用样式 ===== */

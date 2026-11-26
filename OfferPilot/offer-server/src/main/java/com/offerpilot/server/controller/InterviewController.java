@@ -31,4 +31,11 @@ public class InterviewController {
                             @RequestBody InterviewService.Answer input) {
         return Result.success(service.answer(user(id), sessionId, input));
     }
+
+    @PostMapping("/{sessionId}/hint")
+    public Result<?> hint(@RequestAttribute(value="userId", required=false) Long id,
+                          @PathVariable("sessionId") Long sessionId,
+                          @RequestBody InterviewService.HintRequest input) {
+        return Result.success(service.hint(user(id), sessionId, input));
+    }
 }

@@ -86,6 +86,8 @@ Invoke-Docker cp "$ProjectRoot\OfferPilot\sql\risk_module.sql" 'offerpilot-mysql
 Invoke-Docker exec offerpilot-mysql sh -c 'cat /tmp/risk_module.sql | MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -D "$MYSQL_DATABASE"'
 Invoke-Docker cp "$ProjectRoot\OfferPilot\sql\job_status_module.sql" 'offerpilot-mysql:/tmp/job_status_module.sql'
 Invoke-Docker exec offerpilot-mysql sh -c 'cat /tmp/job_status_module.sql | MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -D "$MYSQL_DATABASE"'
+Invoke-Docker cp "$ProjectRoot\OfferPilot\sql\question_bank_module.sql" 'offerpilot-mysql:/tmp/question_bank_module.sql'
+Invoke-Docker exec offerpilot-mysql sh -c 'cat /tmp/question_bank_module.sql | MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -D "$MYSQL_DATABASE"'
 Ensure-Container 'offerpilot-api' @(
     '-d','--name','offerpilot-api','--network','offerpilot-net','--restart','unless-stopped',
     '--label','com.docker.compose.project=offerpilot',

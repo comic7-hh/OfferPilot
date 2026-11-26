@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Bell, ArrowDown, Key, Connection, Delete, Check } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
@@ -150,8 +150,41 @@ const handleClearConfig = () => {
   ElMessage.info('已清除本地专属 API Key，当前已切回平台免费体验模式');
 };
 
+const handleCrossTabAuthSync = (e: StorageEvent) => {
+  if (!e.key || !['accessToken', 'userRole', 'userEmail'].includes(e.key)) return;
+  const latestToken = localStorage.getItem('accessToken');
+  if (!latestToken) {
+    if (route.path !== '/login') {
+      ElMessage.info('登录状态已在其他标签页退出');
+      router.replace('/login');
+    }
+    return;
+  }
+  const nextRole = localStorage.getItem('userRole') || 'USER';
+  const nextEmail = localStorage.getItem('userEmail') || '求职者';
+  const roleChanged = nextRole !== userRole.value;
+  const emailChanged = nextEmail !== userEmail.value;
+  userRole.value = nextRole;
+  userEmail.value = nextEmail;
+  if (roleChanged || emailChanged) {
+    fetchQuotaStatus();
+    if (route.path.startsWith('/admin') && nextRole !== 'ADMIN') {
+      ElMessage.warning(`其他标签页已切换为求职者账号（${nextEmail}），已同步返回工作台`);
+      router.replace('/dashboard');
+    } else if (!route.path.startsWith('/admin') && nextRole === 'ADMIN') {
+      ElMessage.info(`其他标签页已登录管理员账号（${nextEmail}），已同步进入管理后台`);
+      router.replace('/admin/overview');
+    }
+  }
+};
+
 onMounted(() => {
   fetchQuotaStatus();
+  window.addEventListener('storage', handleCrossTabAuthSync);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', handleCrossTabAuthSync);
 });
 
 const handleSelect = (key: string) => {

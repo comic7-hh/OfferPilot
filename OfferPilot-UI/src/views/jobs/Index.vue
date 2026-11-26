@@ -56,6 +56,89 @@ const selectedResumeId = ref<number | null>(null);
 const matchReport = ref<any>(null);
 const revisedJsonStr = ref<string>('');
 
+// 详情页实时简历技能命中率对照
+const compareResumeList = ref<Array<{ id: number; title: string; parsedText: string; skills: string[] }>>([]);
+const compareResumeId = ref<number | null>(null);
+
+const loadCompareResumes = async (preferResumeId?: number) => {
+  try {
+    const res: any = await listResumes();
+    if (!Array.isArray(res)) return;
+    compareResumeList.value = res.map((r: any) => {
+      let parsed: any = {};
+      try {
+        parsed = typeof r.parsedContent === 'string' ? JSON.parse(r.parsedContent || '{}') : (r.parsedContent || {});
+      } catch {
+        parsed = {};
+      }
+      const skills = Array.isArray(parsed['技能栈']) ? parsed['技能栈'].map((s: any) => String(s)) : [];
+      const fullText = JSON.stringify(parsed).toLowerCase().replace(/\s+/g, '');
+      return {
+        id: r.id,
+        title: r.title,
+        parsedText: fullText,
+        skills
+      };
+    });
+    if (preferResumeId && compareResumeList.value.some(r => r.id === preferResumeId)) {
+      compareResumeId.value = preferResumeId;
+    } else if (!compareResumeId.value || !compareResumeList.value.some(r => r.id === compareResumeId.value)) {
+      compareResumeId.value = compareResumeList.value[0]?.id ?? null;
+    }
+  } catch {
+    // ignore silent compare load error
+  }
+};
+
+const skillHitAnalysis = computed(() => {
+  if (!selectedJob.value) return null;
+  const core: string[] = Array.isArray(selectedJob.value.parsed?.['核心技能'])
+    ? selectedJob.value.parsed['核心技能'].map((s: any) => String(s).trim()).filter(Boolean)
+    : [];
+  const implicit: string[] = Array.isArray(selectedJob.value.parsed?.['隐性要求'])
+    ? selectedJob.value.parsed['隐性要求'].map((s: any) => String(s).trim()).filter(Boolean)
+    : [];
+  const allTargets = [
+    ...core.map(name => ({ name, kind: 'core' as const })),
+    ...implicit.map(name => ({ name, kind: 'bonus' as const }))
+  ];
+  if (allTargets.length === 0) return null;
+
+  const targetResume = compareResumeList.value.find(r => r.id === compareResumeId.value);
+  if (!targetResume) {
+    return {
+      hasResume: false,
+      hitRate: 0,
+      matched: [] as typeof allTargets,
+      missing: allTargets,
+      total: allTargets.length
+    };
+  }
+
+  const matched: typeof allTargets = [];
+  const missing: typeof allTargets = [];
+  for (const item of allTargets) {
+    const norm = item.name.toLowerCase().replace(/\s+/g, '');
+    const isHit =
+      norm.length > 0 &&
+      (targetResume.parsedText.includes(norm) ||
+        targetResume.skills.some(rs => {
+          const rNorm = rs.toLowerCase().replace(/\s+/g, '');
+          return rNorm.length >= 2 && (rNorm.includes(norm) || norm.includes(rNorm));
+        }));
+    if (isHit) matched.push(item);
+    else missing.push(item);
+  }
+  const hitRate = Math.round((matched.length / allTargets.length) * 100);
+  return {
+    hasResume: true,
+    hitRate,
+    matched,
+    missing,
+    total: allTargets.length
+  };
+});
+
 // 加载历史岗位
 const fetchJobs = async () => {
   listLoading.value = true;
@@ -102,6 +185,7 @@ const fetchJobs = async () => {
 
 onMounted(() => {
   fetchJobs();
+  loadCompareResumes();
   if (route.query.import === 'true') {
     showImportDialog.value = true;
   }
@@ -291,7 +375,7 @@ const handleDeleteJob = () => {
 };
 
 // --- AI 匹配报告功能 ---
-const openMatchReport = async () => {
+const openMatchReport = async (preferId?: number | Event) => {
   if (!selectedJob.value) return;
   showMatchDialog.value = true;
   matchReport.value = null;
@@ -303,7 +387,10 @@ const openMatchReport = async () => {
       id: r.id,
       title: r.title
     }));
-    if (userResumes.value.length > 0) {
+    const targetId = typeof preferId === 'number' ? preferId : compareResumeId.value;
+    if (targetId && userResumes.value.some(r => r.id === targetId)) {
+      selectedResumeId.value = targetId;
+    } else if (userResumes.value.length > 0) {
       selectedResumeId.value = userResumes.value[0].id;
     }
   } catch (e: any) {
@@ -344,8 +431,9 @@ const handleApplyRevision = async () => {
   applying.value = true;
   try {
     const result: any = await applyRevisions(selectedResumeId.value, selectedJob.value.id, revisedJsonStr.value);
-    ElMessage.success(`已生成定制简历「${result.title}」，请前往简历中心查看。`);
+    ElMessage.success(`已生成定制简历「${result.title}」，技能命中对照已同步切换至该新简历！`);
     showMatchDialog.value = false;
+    await loadCompareResumes(result?.id);
   } catch (e: any) {
     ElMessage.error('采纳失败：' + (e?.message || '未知错误'));
   } finally {
@@ -438,6 +526,71 @@ const handleApplyRevision = async () => {
           </div>
 
           <div class="detail-body">
+            <!-- 简历技能命中率实时可视化对照卡 (仿 iOS 圆角面板) -->
+            <section v-if="skillHitAnalysis" class="skill-hit-card">
+              <div class="hit-card-top">
+                <div class="hit-title-wrap">
+                  <h3>🎯 简历技能命中率实时对照</h3>
+                  <span v-if="skillHitAnalysis.hasResume" class="hit-rate-pill" :class="skillHitAnalysis.hitRate >= 70 ? 'good' : (skillHitAnalysis.hitRate >= 40 ? 'mid' : 'low')">
+                    已命中 {{ skillHitAnalysis.matched.length }} / {{ skillHitAnalysis.total }} 项 · {{ skillHitAnalysis.hitRate }}%
+                  </span>
+                </div>
+                <div class="hit-controls">
+                  <el-select
+                    v-if="compareResumeList.length > 0"
+                    v-model="compareResumeId"
+                    size="default"
+                    style="width: 220px;"
+                    aria-label="选择用于对照技能命中率的简历"
+                  >
+                    <el-option v-for="r in compareResumeList" :key="r.id" :label="r.title" :value="r.id" />
+                  </el-select>
+                  <el-button
+                    v-if="compareResumeList.length > 0"
+                    type="primary"
+                    round
+                    size="default"
+                    @click="openMatchReport(compareResumeId || undefined)"
+                  >
+                    ✨ 针对缺失词 AI 精修简历
+                  </el-button>
+                  <router-link v-else to="/resume?upload=true" class="upload-first-link">
+                    先上传一份简历开启对照 →
+                  </router-link>
+                </div>
+              </div>
+
+              <el-progress
+                v-if="skillHitAnalysis.hasResume"
+                :percentage="skillHitAnalysis.hitRate"
+                :show-text="false"
+                :stroke-width="8"
+                :color="skillHitAnalysis.hitRate >= 70 ? '#10b981' : (skillHitAnalysis.hitRate >= 40 ? '#3b82f6' : '#f59e0b')"
+                style="margin: 12px 0 16px;"
+              />
+
+              <div class="hit-columns">
+                <div class="hit-col matched-col">
+                  <span class="col-head">✓ 简历已命中 ({{ skillHitAnalysis.matched.length }})</span>
+                  <div class="pill-list">
+                    <span v-for="(item, idx) in skillHitAnalysis.matched" :key="'m'+idx" class="kw-pill hit">
+                      ✓ {{ item.name }}
+                    </span>
+                    <span v-if="!skillHitAnalysis.matched.length" class="empty-kw">当前所选简历暂未直接命中上述关键词</span>
+                  </div>
+                </div>
+                <div class="hit-col missing-col">
+                  <span class="col-head">+ 待补充 / 建议在项目中突出 ({{ skillHitAnalysis.missing.length }})</span>
+                  <div class="pill-list">
+                    <span v-for="(item, idx) in skillHitAnalysis.missing" :key="'x'+idx" class="kw-pill miss">
+                      + {{ item.name }}{{ item.kind === 'bonus' ? ' (加分)' : '' }}
+                    </span>
+                    <span v-if="!skillHitAnalysis.missing.length" class="empty-kw success">🎉 太棒了！已全量覆盖该岗位核心与加分技能词</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             <h3>职位描述</h3>
             <div class="skill-tags" v-if="selectedJob.parsed?.['核心技能']?.length">
               <el-tag v-for="(skill, i) in selectedJob.parsed['核心技能']" :key="i" type="info" effect="plain">{{ skill }}</el-tag>
@@ -722,6 +875,101 @@ const handleApplyRevision = async () => {
 .detail-body h3 { font-size: 16px; color: #1e293b; margin: 0 0 16px 0; }
 .skill-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
 .desc-text { font-size: 14px; color: #334155; line-height: 1.85; white-space: pre-wrap; background: #f8fafc; padding: 18px 20px; border-radius: 16px; border: 1px solid #eef2f6; }
+
+/* 简历技能命中率实时对照卡片 */
+.skill-hit-card {
+  background: linear-gradient(135deg, #f8fafd 0%, #f1f5fb 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 20px 22px;
+  margin-bottom: 26px;
+}
+.hit-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hit-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hit-title-wrap h3 {
+  margin: 0 !important;
+  font-size: 16px;
+}
+.hit-rate-pill {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hit-rate-pill.good { background: #ecfdf5; color: #059669; }
+.hit-rate-pill.mid { background: #eff6ff; color: #2563eb; }
+.hit-rate-pill.low { background: #fffbeb; color: #d97706; }
+
+.hit-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.upload-first-link {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.hit-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.hit-col {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.col-head {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 10px;
+}
+.pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kw-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.kw-pill.hit {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+.kw-pill.miss {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+.empty-kw {
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+.empty-kw.success {
+  color: #059669;
+  font-weight: 600;
+}
 
 /* 弹窗预览 */
 .mb-3 { margin-bottom: 16px; }

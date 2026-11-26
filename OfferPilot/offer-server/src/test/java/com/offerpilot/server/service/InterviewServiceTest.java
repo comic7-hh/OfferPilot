@@ -155,4 +155,24 @@ class InterviewServiceTest {
         assertEquals(2, afterFollowUp.path("answeredCount").asInt());
         assertFalse(afterFollowUp.path("questions").get(2).path("isFollowUp").asBoolean(false));
     }
+
+    @Test void hintGeneratesOnceAndReturnsCachedWithoutExtraAiCall() {
+        InterviewSession s = fixture();
+        when(sessions.selectById(30L)).thenReturn(s);
+        when(ai.generateContent(anyString())).thenReturn("{\"hint\":\"1. 先讲业务背景；2. 再阐述锁粒度优化与结果指标\"}");
+        when(sessions.saveProgress(any())).thenReturn(1);
+
+        // 未解锁的未来题禁止提前偷看提示
+        assertThrows(BaseException.class, () -> service.hint(1L, 30L, new InterviewService.HintRequest(1)));
+
+        JsonNode first = service.hint(1L, 30L, new InterviewService.HintRequest(0));
+        assertFalse(first.path("cached").asBoolean());
+        assertTrue(first.path("hint").asText().contains("锁粒度优化"));
+
+        // 同一题再次请求直接命中缓存，不再触发 AI
+        JsonNode second = service.hint(1L, 30L, new InterviewService.HintRequest(0));
+        assertTrue(second.path("cached").asBoolean());
+        assertEquals(first.path("hint").asText(), second.path("hint").asText());
+        verify(ai, times(1)).generateContent(anyString());
+    }
 }
