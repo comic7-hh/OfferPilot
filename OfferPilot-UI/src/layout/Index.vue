@@ -384,7 +384,7 @@ const handleLogout = () => {
       </el-aside>
 
       <!-- 主内容区 Main -->
-      <el-main class="layout-main">
+      <el-main class="layout-main" :class="{ 'compact-main': route.path === '/interview' }">
         <router-view v-slot="{ Component }">
           <transition name="fade-transform" mode="out-in">
             <component :is="Component" />
@@ -742,6 +742,15 @@ const handleLogout = () => {
   padding: 24px 32px;
   overflow-y: auto;
   box-sizing: border-box;
+}
+.layout-main.compact-main {
+  padding: 12px 18px;
+  overflow-y: hidden;
+}
+@media (max-width: 1024px) {
+  .layout-main.compact-main {
+    overflow-y: auto;
+  }
 }
 
 /* BYOK 配置弹窗内部样式 */

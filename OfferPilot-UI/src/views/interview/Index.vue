@@ -2,7 +2,19 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { Promotion, Opportunity, Star, StarFilled, VideoPause, Plus, ArrowRight } from '@element-plus/icons-vue';
+import {
+  Promotion,
+  Opportunity,
+  Star,
+  StarFilled,
+  VideoPause,
+  Plus,
+  ArrowRight,
+  Clock,
+  FullScreen,
+  ArrowDown,
+  ArrowUp
+} from '@element-plus/icons-vue';
 import { listJobs } from '../../api/jobs';
 import { listResumes } from '../../api/resume';
 import { answerInterview, getInterview, getInterviewHint, listInterviews, startInterview } from '../../api/interview';
@@ -28,6 +40,11 @@ const busy = ref(false);
 const hintBusy = ref(false);
 const loading = ref(true);
 const error = ref('');
+
+// 对话沉浸态辅助状态
+const historyDrawerVisible = ref(false);
+const isZenFullscreen = ref(false);
+const collapsedHints = ref<Record<number, boolean>>({});
 
 // 乐观上屏状态与折叠/收藏状态
 const pendingAnswerText = ref('');
@@ -82,6 +99,12 @@ watch(
   },
   { flush: 'sync' }
 );
+
+function handleGlobalKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isZenFullscreen.value) {
+    isZenFullscreen.value = false;
+  }
+}
 
 function stopTyping(fullText?: string) {
   if (typingTimer) {
@@ -145,12 +168,13 @@ async function open(id: number) {
   if (busy.value) return;
   busy.value = true;
   error.value = '';
+  historyDrawerVisible.value = false;
   try {
     const loaded = await getInterview(id);
     assignSession(loaded, false);
     await router.replace({ query: { session: id } });
   } catch {
-    error.value = '无法读取该场面试，请重试或从右侧记录重新选择。';
+    error.value = '无法读取该场面试，请重试或从历史记录重新选择。';
   } finally {
     busy.value = false;
   }
@@ -222,8 +246,10 @@ async function submit() {
 async function requestHint() {
   if (!session.value || !current.value || hintBusy.value || busy.value) return;
   if (current.value.hint) {
-    ElMessage.info('本题破题提示已在上方气泡中解锁');
-    scrollToBottom(true);
+    collapsedHints.value[current.value.index] = !collapsedHints.value[current.value.index];
+    if (!collapsedHints.value[current.value.index]) {
+      scrollToBottom(true);
+    }
     return;
   }
   hintBusy.value = true;
@@ -231,6 +257,7 @@ async function requestHint() {
   try {
     const res = await getInterviewHint(session.value.id, current.value.index);
     current.value.hint = res.hint;
+    collapsedHints.value[current.value.index] = false;
     ElMessage.success(res.cached ? '已载入本题思路提示' : '面试教练已为你生成破题思路');
     scrollToBottom(true);
   } catch {
@@ -238,6 +265,10 @@ async function requestHint() {
   } finally {
     hintBusy.value = false;
   }
+}
+
+function toggleHintCard(qIndex: number) {
+  collapsedHints.value[qIndex] = !collapsedHints.value[qIndex];
 }
 
 function handleTextareaKeydown(e: KeyboardEvent) {
@@ -252,6 +283,7 @@ async function pauseAndSave() {
     saveStorage(draftKey(), answer.value);
   }
   stopTyping();
+  isZenFullscreen.value = false;
   ElMessage.success('当前面试进度与输入草稿已安全暂存，随时可从练习记录继续对答');
   session.value = undefined;
   error.value = '';
@@ -261,10 +293,22 @@ async function pauseAndSave() {
 
 async function newSession() {
   stopTyping();
+  isZenFullscreen.value = false;
+  historyDrawerVisible.value = false;
   session.value = undefined;
   answer.value = '';
   error.value = '';
   await router.replace({ query: {} });
+}
+
+function openHistoryItem(item: InterviewSummary) {
+  historyDrawerVisible.value = false;
+  if (item.status === 'COMPLETED') {
+    isZenFullscreen.value = false;
+    router.push({ path: '/reports', query: { report: item.id } });
+  } else {
+    open(item.id);
+  }
 }
 
 function toggleSample(idx: number) {
@@ -286,6 +330,7 @@ async function handleCollectQuestion(qIndex: number) {
   if (!session.value) return;
   const mapKey = `${session.value.id}-${qIndex}`;
   if (collectedMap.value[mapKey]) {
+    isZenFullscreen.value = false;
     router.push({ path: '/reports', query: { tab: 'bank' } });
     return;
   }
@@ -330,30 +375,34 @@ async function initialize() {
   }
 }
 
-onMounted(initialize);
-onBeforeUnmount(() => stopTyping());
+onMounted(() => {
+  initialize();
+  window.addEventListener('keydown', handleGlobalKeydown);
+});
+onBeforeUnmount(() => {
+  stopTyping();
+  window.removeEventListener('keydown', handleGlobalKeydown);
+});
 </script>
 
 <template>
-  <main class="gemini-interview-page" v-loading="loading">
-    <!-- 顶部品牌标题区 -->
-    <header class="studio-header">
+  <main
+    class="gemini-interview-page"
+    :class="{ 'in-chat-mode': Boolean(session), 'zen-fullscreen': isZenFullscreen && Boolean(session) }"
+    v-loading="loading"
+  >
+    <!-- 顶部品牌标题区：仅在准备配置态展示，进入对话态自动隐藏让出整屏空间 -->
+    <header v-if="!session" class="studio-header">
       <div>
         <span class="ios-eyebrow">INTERVIEW STUDIO · 对话式实战舱</span>
         <h1>像与真实面试官聊天一样，从容开启技术对答</h1>
-      </div>
-      <div v-if="session" class="header-actions">
-        <el-button v-if="!complete" :icon="VideoPause" round :disabled="busy" @click="pauseAndSave">
-          暂存稍后继续
-        </el-button>
-        <el-button :icon="Plus" round :disabled="busy" @click="newSession">开启新面试</el-button>
       </div>
     </header>
 
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="ios-alert" role="alert" />
 
-    <div class="studio-workspace">
-      <!-- 主舞台：准备舱 或 类 Gemini 对话流 -->
+    <div class="studio-workspace" :class="{ 'single-stage': Boolean(session) }">
+      <!-- 主舞台：准备舱 或 类 Gemini 全宽对话流 -->
       <section class="ios-glass-card main-stage" aria-label="模拟面试主对话区">
         <!-- 01. 准备面试配置态 -->
         <div v-if="!session" class="setup-container">
@@ -399,7 +448,7 @@ onBeforeUnmount(() => stopTyping());
             </div>
 
             <div class="setup-grid">
-              <el-form-item label="考察难度（iOS 分段选择）">
+              <el-form-item label="考察难度">
                 <el-radio-group v-model="difficulty" :disabled="busy">
                   <el-radio-button v-for="level in ['基础', '进阶', '挑战']" :key="level" :value="level">
                     {{ level }}
@@ -437,194 +486,245 @@ onBeforeUnmount(() => stopTyping());
           </el-form>
         </div>
 
-        <!-- 02. 类 Gemini 沉浸式对话流 -->
+        <!-- 02. 类 Gemini 放大沉浸式对话流 -->
         <div v-else class="chat-studio">
-          <!-- 顶部胶囊状态顶栏 -->
+          <!-- 单行极简紧凑顶栏：集成进度、记录抽屉、暂存、新建与全屏专注 -->
           <div class="chat-topbar">
-            <div class="topbar-meta">
-              <span class="job-pill">{{ session.jobName }}</span>
-              <span class="sub-meta">{{ session.resumeTitle }} · {{ session.difficulty }}难度</span>
-            </div>
-            <div class="topbar-progress">
-              <span class="progress-text">
-                {{ complete ? '对答已圆满结束' : `第 ${Math.min(session.answeredCount + 1, session.questionCount)} / ${session.questionCount} 题` }}
-              </span>
-              <div class="mini-progress-track">
-                <div class="mini-progress-fill" :style="{ width: `${progress}%` }"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 可滚动消息时间流 -->
-          <div ref="chatScrollRef" class="chat-stream" aria-live="polite">
-            <div class="stream-intro-pill">
-              ✦ OfferPilot AI 面试官已连接 · 请用自然、有条理的文字与面试官展开交流
-            </div>
-
-            <template v-for="q in session.questions" :key="q.index">
-              <!-- AI 面试官提问气泡 -->
-              <div class="msg-row ai-row">
-                <div class="avatar-orb ai-orb">✦</div>
-                <div class="ai-bubble-group">
-                  <div class="msg-badges">
-                    <span class="q-badge">第 {{ q.index + 1 }} 题 · {{ q.category }}</span>
-                    <span v-if="q.isFollowUp" class="followup-pill">🔥 针对上题深挖追问</span>
-                  </div>
-                  <div
-                    class="bubble ai-question-bubble"
-                    @click="typingQuestionKey === `${session.id}-${q.index}` && stopTyping(q.question)"
-                  >
-                    <p class="pre-wrap">
-                      {{ typingQuestionKey === `${session.id}-${q.index}` ? typedText : q.question }}<span
-                        v-if="typingQuestionKey === `${session.id}-${q.index}`"
-                        class="typing-caret"
-                      ></span>
-                    </p>
-                  </div>
-
-                  <!-- 单题思路提示卡片（如已解锁） -->
-                  <div v-if="q.hint" class="hint-bubble-card">
-                    <div class="hint-head">
-                      <el-icon><Opportunity /></el-icon>
-                      <span>面试教练 · 破题切入点提示</span>
-                    </div>
-                    <p class="pre-wrap">{{ q.hint }}</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 求职者回答气泡（已保存答案 或 正在评估中的乐观气泡） -->
-              <div
-                v-if="q.answer || (pendingQuestionIndex === q.index && pendingAnswerText)"
-                class="msg-row user-row"
-              >
-                <div class="bubble user-answer-bubble">
-                  <p class="pre-wrap">{{ q.answer || pendingAnswerText }}</p>
-                </div>
-              </div>
-
-              <!-- AI 面试官即时评分与折叠点评卡片 -->
-              <div v-if="q.feedback" class="msg-row ai-row feedback-row">
-                <div class="avatar-orb coach-orb">评</div>
-                <div class="coach-feedback-card">
-                  <div class="coach-card-top">
-                    <div class="score-chip" :class="scoreBadgeClass(q.feedback.score)">
-                      本轮得分 {{ q.feedback.score }} / 100
-                    </div>
-                    <div class="coach-card-actions">
-                      <button type="button" class="pill-action-btn" @click="toggleSample(q.index)">
-                        {{ expandedSamples[q.index] ? '收起参考回答' : '📖 查看参考高分回答' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="pill-action-btn"
-                        :class="{ collected: isCollected(q.index) }"
-                        @click="handleCollectQuestion(q.index)"
-                      >
-                        <el-icon><StarFilled v-if="isCollected(q.index)" /><Star v-else /></el-icon>
-                        {{ isCollected(q.index) ? '已收进错题本' : '收入错题本' }}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="coach-points">
-                    <div class="point-item good">
-                      <span class="point-tag">回答亮点</span>
-                      <p class="pre-wrap">{{ q.feedback.strengths }}</p>
-                    </div>
-                    <div class="point-item improve">
-                      <span class="point-tag">改进建议</span>
-                      <p class="pre-wrap">{{ q.feedback.improvements }}</p>
-                    </div>
-                  </div>
-
-                  <div v-if="expandedSamples[q.index]" class="sample-answer-drawer">
-                    <span class="sample-title">✨ 示范回答思路（基于你真实简历经历组织）</span>
-                    <p class="pre-wrap">{{ q.feedback.sampleAnswer }}</p>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <!-- Gemini 流光呼吸思考态 -->
-            <div v-if="busy || hintBusy" class="msg-row ai-row">
-              <div class="avatar-orb ai-orb pulsing">✦</div>
-              <div class="bubble thinking-bubble">
-                <div class="gemini-dots">
-                  <span></span><span></span><span></span>
-                </div>
-                <span class="thinking-label">
-                  {{ hintBusy ? '面试教练正在提炼本题破题思路…' : '面试官正在评估你的回答并准备下一轮互动…' }}
+            <div class="topbar-left">
+              <span class="job-pill" :title="`简历：${session.resumeTitle}`">{{ session.jobName }}</span>
+              <span class="diff-pill">{{ session.difficulty }}</span>
+              <div class="topbar-progress">
+                <span class="progress-text">
+                  {{ complete ? '已完成' : `${Math.min(session.answeredCount + 1, session.questionCount)}/${session.questionCount} 题` }}
                 </span>
+                <div class="mini-progress-track">
+                  <div class="mini-progress-fill" :style="{ width: `${progress}%` }"></div>
+                </div>
               </div>
             </div>
 
-            <!-- 完赛总结卡片 -->
-            <div v-if="complete" class="completion-card">
-              <div class="completion-score">
-                <span class="big-num">{{ session.averageScore }}</span>
-                <span class="unit">/ 100 综合表现</span>
-              </div>
-              <h3>🎉 本场对话式模拟面试已完成！</h3>
-              <p>所有对答记录与评分标准已归档。你可以前往查看多维能力雷达图，或一键将薄弱题收入个人高频错题本反复强化。</p>
-              <div class="completion-actions">
-                <el-button
-                  type="primary"
-                  round
-                  size="large"
-                  @click="router.push({ path: '/reports', query: { report: session.id } })"
+            <div class="topbar-tools">
+              <button
+                type="button"
+                class="tool-pill-btn"
+                :disabled="busy"
+                @click="historyDrawerVisible = true"
+              >
+                <el-icon><Clock /></el-icon>
+                <span>记录 ({{ history.length }})</span>
+              </button>
+              <button
+                v-if="!complete"
+                type="button"
+                class="tool-pill-btn"
+                :disabled="busy"
+                @click="pauseAndSave"
+              >
+                <el-icon><VideoPause /></el-icon>
+                <span>暂存</span>
+              </button>
+              <button type="button" class="tool-pill-btn" :disabled="busy" @click="newSession">
+                <el-icon><Plus /></el-icon>
+                <span>新面试</span>
+              </button>
+              <button
+                type="button"
+                class="tool-pill-btn"
+                :class="{ active: isZenFullscreen }"
+                :title="isZenFullscreen ? '退出全屏 (Esc)' : '放大全屏专注模式'"
+                @click="isZenFullscreen = !isZenFullscreen"
+              >
+                <el-icon><FullScreen /></el-icon>
+                <span>{{ isZenFullscreen ? '退出全屏' : '专注全屏' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 宽舒可滚动消息时间流 -->
+          <div ref="chatScrollRef" class="chat-stream" aria-live="polite">
+            <div class="chat-stream-inner">
+              <template v-for="q in session.questions" :key="q.index">
+                <!-- AI 面试官提问气泡 -->
+                <div class="msg-row ai-row">
+                  <div class="avatar-orb ai-orb">✦</div>
+                  <div class="ai-bubble-group">
+                    <div class="msg-badges">
+                      <span class="q-badge">第 {{ q.index + 1 }} 题 · {{ q.category }}</span>
+                      <span v-if="q.isFollowUp" class="followup-pill">🔥 针对上题深挖追问</span>
+                    </div>
+                    <div
+                      class="bubble ai-question-bubble"
+                      @click="typingQuestionKey === `${session.id}-${q.index}` && stopTyping(q.question)"
+                    >
+                      <p class="pre-wrap">
+                        {{ typingQuestionKey === `${session.id}-${q.index}` ? typedText : q.question }}<span
+                          v-if="typingQuestionKey === `${session.id}-${q.index}`"
+                          class="typing-caret"
+                        ></span>
+                      </p>
+                    </div>
+
+                    <!-- 可一键折叠/展开的破题提示卡 -->
+                    <div v-if="q.hint" class="hint-bubble-card" :class="{ collapsed: collapsedHints[q.index] }">
+                      <button type="button" class="hint-head-toggle" @click="toggleHintCard(q.index)">
+                        <span class="hint-head-left">
+                          <el-icon><Opportunity /></el-icon>
+                          <span>面试教练 · 破题切入点提示</span>
+                        </span>
+                        <span class="hint-toggle-text">
+                          {{ collapsedHints[q.index] ? '展开' : '收起' }}
+                          <el-icon><ArrowDown v-if="collapsedHints[q.index]" /><ArrowUp v-else /></el-icon>
+                        </span>
+                      </button>
+                      <p v-show="!collapsedHints[q.index]" class="pre-wrap hint-body">{{ q.hint }}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 求职者回答气泡（已保存答案 或 正在评估中的乐观气泡） -->
+                <div
+                  v-if="q.answer || (pendingQuestionIndex === q.index && pendingAnswerText)"
+                  class="msg-row user-row"
                 >
-                  查看能力雷达图与复盘报告
-                </el-button>
-                <el-button round size="large" :loading="collectingAll" @click="handleCollectWeakBatch">
-                  📓 一键将本场薄弱题收入错题本
-                </el-button>
+                  <div class="bubble user-answer-bubble">
+                    <p class="pre-wrap">{{ q.answer || pendingAnswerText }}</p>
+                  </div>
+                </div>
+
+                <!-- AI 面试官即时评分与折叠点评卡片 -->
+                <div v-if="q.feedback" class="msg-row ai-row feedback-row">
+                  <div class="avatar-orb coach-orb">评</div>
+                  <div class="coach-feedback-card">
+                    <div class="coach-card-top">
+                      <div class="score-chip" :class="scoreBadgeClass(q.feedback.score)">
+                        本轮得分 {{ q.feedback.score }} / 100
+                      </div>
+                      <div class="coach-card-actions">
+                        <button type="button" class="pill-action-btn" @click="toggleSample(q.index)">
+                          {{ expandedSamples[q.index] ? '收起参考回答' : '📖 查看参考高分回答' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="pill-action-btn"
+                          :class="{ collected: isCollected(q.index) }"
+                          @click="handleCollectQuestion(q.index)"
+                        >
+                          <el-icon><StarFilled v-if="isCollected(q.index)" /><Star v-else /></el-icon>
+                          {{ isCollected(q.index) ? '已收进错题本' : '收入错题本' }}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="coach-points">
+                      <div class="point-item good">
+                        <span class="point-tag">回答亮点</span>
+                        <p class="pre-wrap">{{ q.feedback.strengths }}</p>
+                      </div>
+                      <div class="point-item improve">
+                        <span class="point-tag">改进建议</span>
+                        <p class="pre-wrap">{{ q.feedback.improvements }}</p>
+                      </div>
+                    </div>
+
+                    <div v-if="expandedSamples[q.index]" class="sample-answer-drawer">
+                      <span class="sample-title">✨ 示范回答思路（基于你真实简历经历组织）</span>
+                      <p class="pre-wrap">{{ q.feedback.sampleAnswer }}</p>
+                    </div>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Gemini 流光呼吸思考态 -->
+              <div v-if="busy || hintBusy" class="msg-row ai-row">
+                <div class="avatar-orb ai-orb">✦</div>
+                <div class="bubble thinking-bubble">
+                  <div class="gemini-dots">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <span class="thinking-label">
+                    {{ hintBusy ? '正在提炼本题破题思路…' : '面试官正在评估回答并生成下一轮互动…' }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- 完赛总结卡片 -->
+              <div v-if="complete" class="completion-card">
+                <div class="completion-score">
+                  <span class="big-num">{{ session.averageScore }}</span>
+                  <span class="unit">/ 100 综合表现</span>
+                </div>
+                <h3>🎉 本场对话式模拟面试已完成！</h3>
+                <p>所有对答记录与评分标准已归档。你可以前往查看多维能力雷达图，或一键将薄弱题收入个人高频错题本反复强化。</p>
+                <div class="completion-actions">
+                  <el-button
+                    type="primary"
+                    round
+                    size="large"
+                    @click="isZenFullscreen = false; router.push({ path: '/reports', query: { report: session.id } })"
+                  >
+                    查看能力雷达图与复盘报告
+                  </el-button>
+                  <el-button round size="large" :loading="collectingAll" @click="handleCollectWeakBatch">
+                    📓 一键将本场薄弱题收入错题本
+                  </el-button>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- 底部悬浮类 Gemini 圆角输入舱 -->
+          <!-- 底部一体式类 Gemini 紧凑圆角胶囊输入舱 -->
           <div v-if="!complete && current" class="gemini-composer-dock">
-            <div class="composer-quick-bar">
-              <button
-                type="button"
-                class="hint-pill-btn"
-                :disabled="busy || hintBusy"
-                @click="requestHint"
-              >
-                <el-icon><Opportunity /></el-icon>
-                <span>{{ current.hint ? '已解锁破题提示' : '卡壳了？获取思路提示 (Hint)' }}</span>
-              </button>
-              <span class="composer-shortcut">草稿自动暂存 · Enter 发送 / Shift + Enter 换行</span>
-            </div>
+            <div class="composer-shell">
+              <div class="composer-box" :class="{ disabled: busy }">
+                <el-input
+                  v-model="answer"
+                  type="textarea"
+                  :autosize="{ minRows: 1, maxRows: 5 }"
+                  maxlength="8000"
+                  :disabled="busy"
+                  placeholder="输入你的回答（Enter 发送，Shift + Enter 换行）…"
+                  class="composer-textarea"
+                  @keydown="handleTextareaKeydown"
+                />
+                <div class="composer-footer-row">
+                  <button
+                    type="button"
+                    class="inline-hint-btn"
+                    :class="{ unlocked: Boolean(current.hint) }"
+                    :disabled="busy || hintBusy"
+                    @click="requestHint"
+                  >
+                    <el-icon><Opportunity /></el-icon>
+                    <span>
+                      {{
+                        current.hint
+                          ? (collapsedHints[current.index] ? '展开破题提示' : '收起破题提示')
+                          : '破题提示'
+                      }}
+                    </span>
+                  </button>
 
-            <div class="composer-box" :class="{ disabled: busy }">
-              <el-input
-                v-model="answer"
-                type="textarea"
-                :autosize="{ minRows: 2, maxRows: 6 }"
-                maxlength="8000"
-                :disabled="busy"
-                placeholder="像真实面试聊天一样输入你的回答（推荐按 背景 → 方案 → 关键技术细节 → 量化结果 展开）…"
-                class="composer-textarea"
-                @keydown="handleTextareaKeydown"
-              />
-              <button
-                type="button"
-                class="send-orb-btn"
-                :disabled="busy || !answer.trim()"
-                aria-label="发送回答"
-                @click="submit"
-              >
-                <el-icon :size="18"><Promotion /></el-icon>
-              </button>
+                  <div class="composer-right-ops">
+                    <span class="shortcut-mini">Enter 发送 · Shift+Enter 换行</span>
+                    <button
+                      type="button"
+                      class="send-orb-btn"
+                      :disabled="busy || !answer.trim()"
+                      aria-label="发送回答"
+                      @click="submit"
+                    >
+                      <el-icon :size="16"><Promotion /></el-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 右侧：iOS 圆角历史对话列表 -->
-      <aside class="ios-glass-card history-sidebar" aria-label="面试历史记录">
+      <!-- 右侧常驻对答记录：仅在准备配置态展示，进入对话后收进顶栏抽屉释放 100% 宽度 -->
+      <aside v-if="!session" class="ios-glass-card history-sidebar" aria-label="面试历史记录">
         <div class="sidebar-head">
           <h2>对答记录</h2>
           <span class="count-pill">{{ history.length }} 场</span>
@@ -639,9 +739,8 @@ onBeforeUnmount(() => stopTyping());
             :key="item.id"
             type="button"
             class="history-card"
-            :class="{ active: item.id === session?.id }"
             :disabled="busy"
-            @click="item.status === 'COMPLETED' ? router.push({ path: '/reports', query: { report: item.id } }) : open(item.id)"
+            @click="openHistoryItem(item)"
           >
             <div class="h-top">
               <strong>{{ item.jobName }}</strong>
@@ -660,18 +759,75 @@ onBeforeUnmount(() => stopTyping());
         </div>
       </aside>
     </div>
+
+    <!-- 对话态历史记录圆角侧滑抽屉 -->
+    <el-drawer
+      v-model="historyDrawerVisible"
+      title="📋 对答记录"
+      size="340px"
+      append-to-body
+      class="ios-history-drawer"
+    >
+      <el-empty v-if="!history.length" description="暂无练习记录" :image-size="76" />
+      <div v-else class="history-scroll drawer-list">
+        <button
+          v-for="item in history"
+          :key="item.id"
+          type="button"
+          class="history-card"
+          :class="{ active: item.id === session?.id }"
+          :disabled="busy"
+          @click="openHistoryItem(item)"
+        >
+          <div class="h-top">
+            <strong>{{ item.jobName }}</strong>
+            <span class="h-badge" :class="item.status === 'COMPLETED' ? 'done' : 'ongoing'">
+              {{ item.status === 'COMPLETED' ? `${item.averageScore ?? 0}分` : '进行中' }}
+            </span>
+          </div>
+          <span class="h-resume">{{ item.resumeTitle }}</span>
+          <div class="h-foot">
+            <span>{{ item.createdAt.replace('T', ' ').slice(5, 16) }}</span>
+            <span class="h-cta">
+              {{ item.status === 'COMPLETED' ? '复盘报告' : `继续 ${item.answeredCount}/${item.questionCount}` }} →
+            </span>
+          </div>
+        </button>
+      </div>
+    </el-drawer>
   </main>
 </template>
 
 <style scoped>
 .gemini-interview-page {
-  max-width: 1360px;
+  max-width: 1380px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  height: calc(100vh - 104px);
+  gap: 14px;
+  height: calc(100vh - 88px);
   color: #0f172a;
+}
+
+/* 对话进行态放开全宽撑满主视口 */
+.gemini-interview-page.in-chat-mode {
+  max-width: 100%;
+  gap: 8px;
+}
+
+/* 一键专注全屏模式（保留仿 iOS 大圆角浮层感） */
+.gemini-interview-page.zen-fullscreen {
+  position: fixed;
+  inset: 12px;
+  z-index: 1999;
+  height: auto;
+  max-width: none;
+  margin: 0;
+  background: transparent;
+}
+.gemini-interview-page.zen-fullscreen .main-stage {
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.22);
+  border-color: #dbe4f0;
 }
 
 .studio-header {
@@ -680,6 +836,7 @@ onBeforeUnmount(() => stopTyping());
   align-items: center;
   gap: 16px;
   flex-shrink: 0;
+  padding: 2px 4px;
 }
 .ios-eyebrow {
   font-size: 11.5px;
@@ -689,13 +846,9 @@ onBeforeUnmount(() => stopTyping());
 }
 .studio-header h1 {
   margin: 4px 0 0;
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 800;
   letter-spacing: -0.3px;
-}
-.header-actions {
-  display: flex;
-  gap: 10px;
 }
 .ios-alert {
   flex-shrink: 0;
@@ -706,15 +859,18 @@ onBeforeUnmount(() => stopTyping());
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 20px;
+  gap: 18px;
+}
+.studio-workspace.single-stage {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ios-glass-card {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(16px);
   border: 1px solid #eef2f6;
   border-radius: 26px;
-  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.045);
   min-width: 0;
   min-height: 0;
 }
@@ -727,7 +883,7 @@ onBeforeUnmount(() => stopTyping());
 
 /* 准备态样式 */
 .setup-container {
-  padding: 30px 36px;
+  padding: 28px 34px;
   overflow-y: auto;
   height: 100%;
 }
@@ -737,7 +893,7 @@ onBeforeUnmount(() => stopTyping());
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
   border-radius: 999px;
   background: linear-gradient(90deg, #eff6ff 0%, #eef2ff 100%);
   border: 1px solid #bfdbfe;
@@ -774,11 +930,11 @@ onBeforeUnmount(() => stopTyping());
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 .gemini-orb {
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   border-radius: 18px;
   background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
   color: #ffffff;
@@ -815,11 +971,11 @@ onBeforeUnmount(() => stopTyping());
   justify-content: space-between;
   align-items: center;
   gap: 18px;
-  padding: 18px 22px;
+  padding: 16px 20px;
   border-radius: 20px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  margin: 8px 0 24px;
+  margin: 8px 0 22px;
 }
 .followup-card strong {
   display: block;
@@ -854,20 +1010,21 @@ onBeforeUnmount(() => stopTyping());
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: linear-gradient(180deg, #f8fafd 0%, #ffffff 100%);
+  background: linear-gradient(180deg, #fafcff 0%, #ffffff 100%);
 }
 .chat-topbar {
-  padding: 14px 24px;
-  background: rgba(255, 255, 255, 0.88);
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid #eef2f6;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
-.topbar-meta {
+.topbar-left {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -882,27 +1039,30 @@ onBeforeUnmount(() => stopTyping());
   font-size: 13px;
   white-space: nowrap;
 }
-.sub-meta {
-  font-size: 12.5px;
-  color: #64748b;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.diff-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 .topbar-progress {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
+  gap: 8px;
+  margin-left: 4px;
 }
 .progress-text {
   font-size: 12.5px;
   font-weight: 600;
-  color: #334155;
+  color: #475569;
+  white-space: nowrap;
 }
 .mini-progress-track {
-  width: 110px;
-  height: 8px;
+  width: 84px;
+  height: 6px;
   border-radius: 999px;
   background: #e2e8f0;
   overflow: hidden;
@@ -914,28 +1074,61 @@ onBeforeUnmount(() => stopTyping());
   transition: width 0.35s ease;
 }
 
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tool-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.tool-pill-btn:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #2563eb;
+}
+.tool-pill-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+.tool-pill-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 宽舒居中对话内容流 */
 .chat-stream {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 28px 18px;
+  padding: 18px 24px 12px;
+}
+.chat-stream-inner {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-.stream-intro-pill {
-  align-self: center;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #64748b;
-  font-size: 12px;
+  gap: 18px;
 }
 
 .msg-row {
   display: flex;
   gap: 12px;
-  max-width: 88%;
+  max-width: 92%;
 }
 .ai-row {
   align-self: flex-start;
@@ -946,21 +1139,21 @@ onBeforeUnmount(() => stopTyping());
 }
 
 .avatar-orb {
-  width: 36px;
-  height: 36px;
-  border-radius: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
   flex-shrink: 0;
   margin-top: 2px;
 }
 .ai-orb {
   background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
   color: #fff;
-  box-shadow: 0 6px 14px rgba(59, 130, 246, 0.22);
+  box-shadow: 0 6px 14px rgba(59, 130, 246, 0.2);
 }
 .coach-orb {
   background: #ecfdf5;
@@ -997,7 +1190,7 @@ onBeforeUnmount(() => stopTyping());
 }
 
 .bubble {
-  padding: 15px 20px;
+  padding: 14px 20px;
   border-radius: 22px;
   line-height: 1.75;
   font-size: 14.5px;
@@ -1008,13 +1201,13 @@ onBeforeUnmount(() => stopTyping());
   border-top-left-radius: 8px;
   color: #0f172a;
   font-weight: 500;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
 }
 .user-answer-bubble {
   background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
   color: #ffffff;
   border-bottom-right-radius: 8px;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.16);
 }
 
 .pre-wrap {
@@ -1038,33 +1231,63 @@ onBeforeUnmount(() => stopTyping());
   50% { opacity: 0.15; }
 }
 
-/* 思路提示气泡卡 */
+/* 可折叠破题提示卡片 */
 .hint-bubble-card {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  background: linear-gradient(135deg, #fffdf2 0%, #fef9e2 100%);
   border: 1px solid #fde68a;
   border-radius: 18px;
-  padding: 12px 16px;
+  padding: 10px 15px;
   color: #92400e;
   font-size: 13.5px;
+  transition: all 0.2s ease;
 }
-.hint-head {
+.hint-bubble-card.collapsed {
+  padding: 7px 14px;
+  border-radius: 999px;
+  align-self: flex-start;
+}
+.hint-head-toggle {
+  width: 100%;
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  color: #b45309;
+  font-weight: 700;
+  font-size: 13px;
+}
+.hint-head-left {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
-  margin-bottom: 6px;
-  color: #b45309;
+}
+.hint-toggle-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d97706;
+}
+.hint-body {
+  margin-top: 8px;
+  line-height: 1.7;
 }
 
 /* 面试官点评卡片 */
 .feedback-row {
-  max-width: 92%;
+  max-width: 96%;
 }
 .coach-feedback-card {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 20px;
-  padding: 16px 18px;
+  padding: 14px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1159,7 +1382,7 @@ onBeforeUnmount(() => stopTyping());
   gap: 12px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  padding: 12px 18px;
+  padding: 11px 18px;
 }
 .gemini-dots {
   display: inline-flex;
@@ -1189,11 +1412,11 @@ onBeforeUnmount(() => stopTyping());
   background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
   border: 1px solid #dbeafe;
   border-radius: 24px;
-  padding: 24px 28px;
+  padding: 22px 26px;
   text-align: center;
 }
 .completion-score .big-num {
-  font-size: 46px;
+  font-size: 44px;
   font-weight: 800;
   color: #2563eb;
 }
@@ -1203,11 +1426,11 @@ onBeforeUnmount(() => stopTyping());
   margin-left: 6px;
 }
 .completion-card h3 {
-  margin: 8px 0;
-  font-size: 19px;
+  margin: 6px 0;
+  font-size: 18px;
 }
 .completion-card p {
-  margin: 0 auto 18px;
+  margin: 0 auto 16px;
   max-width: 620px;
   color: #475569;
   font-size: 13.5px;
@@ -1219,75 +1442,84 @@ onBeforeUnmount(() => stopTyping());
   flex-wrap: wrap;
 }
 
-/* 底部类 Gemini 圆角胶囊输入舱 */
+/* 底部一体式类 Gemini 紧凑圆角输入舱 */
 .gemini-composer-dock {
-  padding: 10px 22px 18px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 28%);
+  padding: 8px 20px 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 30%);
   flex-shrink: 0;
 }
-.composer-quick-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-  padding: 0 6px;
+.composer-shell {
+  max-width: 960px;
+  margin: 0 auto;
 }
-.hint-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  border: 1px solid #fde68a;
-  background: #fffbeb;
-  color: #b45309;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.hint-pill-btn:hover:not(:disabled) {
-  background: #fef3c7;
-  transform: translateY(-1px);
-}
-.hint-pill-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.composer-shortcut {
-  font-size: 12px;
-  color: #94a3b8;
-}
-
 .composer-box {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 10px 12px 10px 16px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 8px 16px;
   background: #f8fafc;
   border: 1.5px solid #e2e8f0;
-  border-radius: 26px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+  border-radius: 24px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
   transition: all 0.22s ease;
 }
 .composer-box:focus-within {
   background: #ffffff;
   border-color: #3b82f6;
-  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 8px 26px rgba(37, 99, 235, 0.11);
 }
 .composer-textarea :deep(.el-textarea__inner) {
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
-  padding: 4px 2px !important;
+  padding: 2px 2px !important;
   font-size: 14.5px;
-  line-height: 1.65;
+  line-height: 1.6;
   resize: none;
 }
+.composer-footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.inline-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.inline-hint-btn:hover:not(:disabled) {
+  background: #fef3c7;
+}
+.inline-hint-btn.unlocked {
+  background: #fef9e2;
+  border-color: #fcd34d;
+}
+.inline-hint-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.composer-right-ops {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shortcut-mini {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
 .send-orb-btn {
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: none;
   background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
@@ -1298,10 +1530,10 @@ onBeforeUnmount(() => stopTyping());
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.2s ease;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.24);
 }
 .send-orb-btn:hover:not(:disabled) {
-  transform: scale(1.05);
+  transform: scale(1.06);
 }
 .send-orb-btn:disabled {
   background: #cbd5e1;
@@ -1309,7 +1541,7 @@ onBeforeUnmount(() => stopTyping());
   cursor: not-allowed;
 }
 
-/* 右侧历史记录栏 */
+/* 右侧历史记录栏（配置态）与抽屉列表共用样式 */
 .history-sidebar {
   padding: 20px 16px;
   display: flex;
@@ -1344,6 +1576,9 @@ onBeforeUnmount(() => stopTyping());
   flex-direction: column;
   gap: 10px;
   padding: 2px 4px;
+}
+.drawer-list {
+  height: 100%;
 }
 .history-card {
   width: 100%;
@@ -1408,7 +1643,8 @@ onBeforeUnmount(() => stopTyping());
 @media (max-width: 1024px) {
   .gemini-interview-page { height: auto; }
   .studio-workspace { grid-template-columns: 1fr; }
-  .chat-studio { min-height: 620px; }
+  .chat-studio { min-height: 680px; }
   .coach-points, .setup-grid { grid-template-columns: 1fr; }
+  .shortcut-mini { display: none; }
 }
 </style>

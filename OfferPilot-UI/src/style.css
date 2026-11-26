@@ -18,6 +18,10 @@ html, body, #app {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.6) !important;
 }
+.el-drawer.rtl {
+  border-radius: 24px 0 0 24px !important;
+  overflow: hidden;
+}
 
 .el-overlay {
   backdrop-filter: blur(6px);
