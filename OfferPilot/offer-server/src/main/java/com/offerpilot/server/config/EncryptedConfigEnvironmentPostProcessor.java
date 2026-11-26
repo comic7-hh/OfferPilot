@@ -8,24 +8,29 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Spring Boot 启动早期自动扫描并解密所有 ENC(...) 格式的敏感配置项（数据库密码、Redis 密码、JWT 密钥、AI API Key）。
+ * Spring Boot 启动早期自动扫描并解密所有 ENC(...) 格式的敏感配置项。
+ * 针对来自 SystemEnvironment 的环境变量使用 SystemEnvironmentPropertySource 包装，
+ * 确保 Spring Boot 3 的 Binder 松散绑定（如 SPRING_DATASOURCE_PASSWORD -> spring.datasource.password）
+ * 优先命中解密后的明文。
  */
 public class EncryptedConfigEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         String masterKey = resolveMasterKey(environment);
-        Map<String, Object> decrypted = new LinkedHashMap<>();
+        Map<String, Object> decryptedEnv = new LinkedHashMap<>();
+        Map<String, Object> decryptedProps = new LinkedHashMap<>();
 
         for (PropertySource<?> source : environment.getPropertySources()) {
             if (!(source instanceof EnumerablePropertySource<?> enumerable)) continue;
+            boolean isSystemEnv = source instanceof SystemEnvironmentPropertySource;
             for (String name : enumerable.getPropertyNames()) {
-                if (decrypted.containsKey(name)) continue;
                 Object raw;
                 try {
                     raw = source.getProperty(name);
@@ -33,13 +38,23 @@ public class EncryptedConfigEnvironmentPostProcessor implements EnvironmentPostP
                     continue;
                 }
                 if (raw instanceof String str && ConfigCryptoUtil.isEncrypted(str.trim())) {
-                    decrypted.put(name, ConfigCryptoUtil.decrypt(str.trim(), masterKey));
+                    String plain = ConfigCryptoUtil.decrypt(str.trim(), masterKey);
+                    if (isSystemEnv) {
+                        decryptedEnv.putIfAbsent(name, plain);
+                    } else {
+                        decryptedProps.putIfAbsent(name, plain);
+                    }
                 }
             }
         }
 
-        if (!decrypted.isEmpty()) {
-            environment.getPropertySources().addFirst(new MapPropertySource("offerpilotDecryptedSecrets", decrypted));
+        if (!decryptedProps.isEmpty()) {
+            environment.getPropertySources().addFirst(new MapPropertySource("offerpilotDecryptedProps", decryptedProps));
+        }
+        if (!decryptedEnv.isEmpty()) {
+            environment.getPropertySources().addFirst(
+                    new SystemEnvironmentPropertySource("offerpilotDecryptedEnv", decryptedEnv)
+            );
         }
     }
 

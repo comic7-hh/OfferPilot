@@ -93,12 +93,12 @@ const router = createRouter({
 });
 
 router.beforeEach((to, _from, next) => {
-  const token = localStorage.getItem('accessToken');
+  const token = sessionStorage.getItem('accessToken');
   if (to.name !== 'login' && !token) {
     return next('/login');
   }
   if (to.meta.requiresAdmin) {
-    const role = localStorage.getItem('userRole');
+    const role = sessionStorage.getItem('userRole');
     if (role !== 'ADMIN') {
       ElMessage.error('权限不足，仅超级管理员可访问该页面');
       return next('/dashboard');

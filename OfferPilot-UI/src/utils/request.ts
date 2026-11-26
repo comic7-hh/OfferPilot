@@ -16,7 +16,7 @@ const request = axios.create({
 let refreshingPromise: Promise<string | null> | null = null;
 
 async function tryRefreshAccessToken(): Promise<string | null> {
-  const rt = localStorage.getItem('refreshToken');
+  const rt = sessionStorage.getItem('refreshToken');
   if (!rt) return null;
   if (!refreshingPromise) {
     refreshingPromise = axios
@@ -24,8 +24,8 @@ async function tryRefreshAccessToken(): Promise<string | null> {
       .then((resp) => {
         if (resp.data?.code === 200 && resp.data?.data?.accessToken) {
           const { accessToken, refreshToken } = resp.data.data;
-          localStorage.setItem('accessToken', accessToken);
-          if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
+          sessionStorage.setItem('accessToken', accessToken);
+          if (refreshToken) sessionStorage.setItem('refreshToken', refreshToken);
           return accessToken as string;
         }
         return null;
@@ -39,15 +39,17 @@ async function tryRefreshAccessToken(): Promise<string | null> {
 }
 
 function clearSessionAndRedirect() {
-  localStorage.removeItem('accessToken');
-  localStorage.removeItem('refreshToken');
+  sessionStorage.removeItem('accessToken');
+  sessionStorage.removeItem('refreshToken');
+  sessionStorage.removeItem('userRole');
+  sessionStorage.removeItem('userEmail');
   if (window.location.pathname !== '/login') {
     window.location.href = '/login';
   }
 }
 
 request.interceptors.request.use((config) => {
-  const token = localStorage.getItem('accessToken');
+  const token = sessionStorage.getItem('accessToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -77,7 +79,7 @@ request.interceptors.response.use(
         !isAuthEndpoint &&
         !origConfig._retried &&
         rawMsg.includes('身份凭证无效或已过期') &&
-        localStorage.getItem('refreshToken')
+        sessionStorage.getItem('refreshToken')
       ) {
         const newToken = await tryRefreshAccessToken();
         if (newToken) {

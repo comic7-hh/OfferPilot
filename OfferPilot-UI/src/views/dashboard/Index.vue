@@ -215,7 +215,7 @@ onMounted(async () => {
           const nameStr = parsed['姓名'];
           userName.value = (nameStr.length > 0 ? nameStr.charAt(0) : '') + '同学';
         } else {
-          userName.value = localStorage.getItem('userEmail')?.split('@')[0] || '同学';
+          userName.value = sessionStorage.getItem('userEmail')?.split('@')[0] || '同学';
         }
       }
     }

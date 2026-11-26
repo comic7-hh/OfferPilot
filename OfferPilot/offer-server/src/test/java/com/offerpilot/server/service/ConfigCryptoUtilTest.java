@@ -3,8 +3,9 @@ package com.offerpilot.server.service;
 import com.offerpilot.common.utils.ConfigCryptoUtil;
 import com.offerpilot.server.config.EncryptedConfigEnvironmentPostProcessor;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.env.MapPropertySource;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 import java.util.Map;
 
@@ -28,13 +29,13 @@ class ConfigCryptoUtilTest {
     }
 
     @Test
-    void environmentPostProcessorAutoDecryptsEncValues() {
+    void environmentPostProcessorAutoDecryptsSystemEnvWithRelaxedBinding() {
         String masterKey = "unit-test-master-key";
         String encDbPwd = ConfigCryptoUtil.encrypt("db_secret_pwd", masterKey);
         String encApiKey = ConfigCryptoUtil.encrypt("sk-live-secret-key", masterKey);
 
         StandardEnvironment env = new StandardEnvironment();
-        env.getPropertySources().addFirst(new MapPropertySource("mockEnv", Map.of(
+        env.getPropertySources().addFirst(new SystemEnvironmentPropertySource("mockSysEnv", Map.of(
                 "CONFIG_MASTER_KEY", masterKey,
                 "SPRING_DATASOURCE_PASSWORD", encDbPwd,
                 "AI_PROXY_API_KEY", encApiKey,
@@ -43,8 +44,10 @@ class ConfigCryptoUtilTest {
 
         new EncryptedConfigEnvironmentPostProcessor().postProcessEnvironment(env, null);
 
+        // 既支持直接占位符解析，也支持 Spring Boot 3 Binder 松散绑定
         assertEquals("db_secret_pwd", env.getProperty("SPRING_DATASOURCE_PASSWORD"));
-        assertEquals("sk-live-secret-key", env.getProperty("AI_PROXY_API_KEY"));
+        assertEquals("db_secret_pwd", Binder.get(env).bind("spring.datasource.password", String.class).orElse(null));
+        assertEquals("sk-live-secret-key", Binder.get(env).bind("ai.proxy.api-key", String.class).orElse(null));
         assertEquals("hello", env.getProperty("PLAIN_CONFIG"));
     }
 }
