@@ -692,58 +692,64 @@ const handleExportPdf = () => {
 
 .boss-container { display: flex; gap: 20px; flex: 1; min-height: 0; }
 
-/* 左侧列表（全局圆角风格） */
+/* 左侧列表（iOS 毛玻璃圆角风格） */
 .boss-sidebar {
   width: 310px;
-  background: #ffffff;
-  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-radius: 24px;
   padding: 14px;
   overflow-y: auto;
-  border: 1px solid #eef2f6;
-  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.03);
+  border: 0.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: var(--ios-shadow-card);
+  animation: iosSpringFadeUp 0.44s var(--ios-spring) both;
 }
-.empty-list { text-align: center; color: #94a3b8; margin-top: 40px; font-size: 14px; }
+.empty-list { text-align: center; color: #8e8e93; margin-top: 40px; font-size: 14px; }
 .job-card {
-  background: #f8fafc;
-  border-radius: 16px;
-  padding: 16px;
-  margin-bottom: 12px;
+  background: rgba(118, 118, 128, 0.065);
+  border-radius: 18px;
+  padding: 15px 16px;
+  margin-bottom: 10px;
   cursor: pointer;
-  border: 1.5px solid transparent;
-  transition: all 0.22s ease;
+  border: 1px solid transparent;
+  transition: transform 0.3s var(--ios-spring-bouncy), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s var(--ios-spring);
 }
-.job-card:hover { background: #f1f5f9; border-color: #cbd5e1; transform: translateY(-1px); }
-.job-card.active { background: #eff6ff; border-color: #3b82f6; box-shadow: 0 6px 16px rgba(59, 130, 246, 0.12); }
+.job-card:hover { background: rgba(118, 118, 128, 0.11); transform: translateY(-1.5px); }
+.job-card.active { background: rgba(0, 122, 255, 0.1); border-color: rgba(0, 122, 255, 0.48); box-shadow: 0 6px 16px rgba(0, 122, 255, 0.1); }
 .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
-.job-title { font-size: 14.5px; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
-.card-tags { font-size: 12px; color: #64748b; display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
-.card-tags span { background: #ffffff; padding: 2px 8px; border-radius: 999px; border: 1px solid #e2e8f0; }
-.card-time { font-size: 12px; color: #94a3b8; }
+.job-title { font-size: 14.5px; font-weight: 600; color: #1c1c1e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.card-tags { font-size: 12px; color: rgba(60, 60, 67, 0.68); display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+.card-tags span { background: rgba(255, 255, 255, 0.85); padding: 2px 8px; border-radius: 999px; border: 0.5px solid rgba(60, 60, 67, 0.12); }
+.card-time { font-size: 12px; color: #8e8e93; }
 
 /* 右侧内容区 */
 .boss-content {
   flex: 1;
-  background: #eef2f7;
-  border-radius: 22px;
-  border: 1px solid #e2e8f0;
+  background: rgba(118, 118, 128, 0.065);
+  border-radius: 24px;
+  border: 0.5px solid rgba(60, 60, 67, 0.1);
   overflow-y: auto;
   padding: 20px 24px 36px;
 }
-.empty-detail { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; }
+.empty-detail { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8e8e93; }
 .empty-detail p { margin-top: 16px; }
 
 .resume-toolbar {
   max-width: 820px;
   margin: 0 auto 16px;
-  background: #ffffff;
-  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 20px;
   padding: 12px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--ios-shadow-card);
 }
 .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .record-badge { font-size: 14px; font-weight: 600; color: #1e293b; }

@@ -294,88 +294,93 @@ const handleLogout = () => {
           <!-- 管理员纯净侧边栏：仅展示系统管理专区 -->
           <template v-if="isAdmin">
             <div class="menu-divider">
-              <span class="divider-icon">⚙️</span>
-              <span class="divider-text">系统管理</span>
+              <span class="divider-text">SYSTEM · 系统治理</span>
             </div>
             <el-menu-item index="/admin/users">
               <template #title>
-                <span class="menu-icon">👥</span>
+                <span class="menu-icon tile-blue">👥</span>
                 <span class="menu-text">用户权限管理</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/admin/logs">
               <template #title>
-                <span class="menu-icon">📜</span>
+                <span class="menu-icon tile-orange">📜</span>
                 <span class="menu-text">全局系统审计日志</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/admin/overview">
               <template #title>
-                <span class="menu-icon">📈</span>
+                <span class="menu-icon tile-green">📈</span>
                 <span class="menu-text">运营与 AI 监控</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/admin/prompts">
               <template #title>
-                <span class="menu-icon">✨</span>
+                <span class="menu-icon tile-indigo">✨</span>
                 <span class="menu-text">AI 策略与人设配置</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/admin/ai-usage">
               <template #title>
-                <span class="menu-icon">📊</span>
+                <span class="menu-icon tile-teal">📊</span>
                 <span class="menu-text">AI 用量与成本监控</span>
               </template>
             </el-menu-item>
           </template>
 
-          <!-- 普通求职者侧边栏：仅展示个人求职全链路 -->
+          <!-- 普通求职者侧边栏：仿 iOS 设置彩色圆角图标底座 -->
           <template v-else>
+            <div class="menu-divider">
+              <span class="divider-text">WORKSPACE · 求职领航</span>
+            </div>
             <el-menu-item index="/dashboard">
               <template #title>
-                <span class="menu-icon">📊</span>
+                <span class="menu-icon tile-blue">📊</span>
                 <span class="menu-text">概览</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/resume">
               <template #title>
-                <span class="menu-icon">📄</span>
+                <span class="menu-icon tile-indigo">📄</span>
                 <span class="menu-text">我的简历</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/jobs">
               <template #title>
-                <span class="menu-icon">🎯</span>
+                <span class="menu-icon tile-orange">🎯</span>
                 <span class="menu-text">目标岗位</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/interview">
               <template #title>
-                <span class="menu-icon">💻</span>
+                <span class="menu-icon tile-green">💬</span>
                 <span class="menu-text">模拟面试</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/reports">
               <template #title>
-                <span class="menu-icon">📈</span>
+                <span class="menu-icon tile-purple">📈</span>
                 <span class="menu-text">面试报告</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/plan">
               <template #title>
-                <span class="menu-icon">🗓️</span>
+                <span class="menu-icon tile-pink">🗓️</span>
                 <span class="menu-text">学习计划</span>
               </template>
             </el-menu-item>
+            <div class="menu-divider" style="margin-top: 14px;">
+              <span class="divider-text">PREFERENCES · 偏好</span>
+            </div>
             <el-menu-item index="/ai-strategy">
               <template #title>
-                <span class="menu-icon">✨</span>
+                <span class="menu-icon tile-teal">✨</span>
                 <span class="menu-text">AI 策略与人设配置</span>
               </template>
             </el-menu-item>
             <el-menu-item index="/ai-usage">
               <template #title>
-                <span class="menu-icon">📊</span>
+                <span class="menu-icon tile-gray">⚡</span>
                 <span class="menu-text">AI 用量与成本监控</span>
               </template>
             </el-menu-item>
@@ -531,20 +536,25 @@ const handleLogout = () => {
 .layout-container {
   height: 100vh;
   width: 100vw;
-  background-color: #f4f7fb;
+  background-color: var(--ios-bg-grouped);
+  background-image:
+    radial-gradient(circle at 10% 6%, rgba(0, 122, 255, 0.065) 0%, transparent 42%),
+    radial-gradient(circle at 92% 94%, rgba(88, 86, 214, 0.055) 0%, transparent 45%);
   overflow: hidden;
 }
 
-/* Header 样式 */
+/* Apple 毛玻璃半透明导航顶栏 */
 .layout-header {
-  height: 60px;
-  background-color: #ffffff;
+  height: 62px;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: saturate(180%) blur(26px);
+  -webkit-backdrop-filter: saturate(180%) blur(26px);
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.11);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 40px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
-  z-index: 10;
+  padding: 0 28px;
+  z-index: 20;
 }
 
 .header-left {
@@ -553,34 +563,62 @@ const handleLogout = () => {
 }
 
 .logo {
-  margin-right: 36px;
+  margin-right: 28px;
+  transition: transform 0.28s var(--ios-spring-bouncy);
+}
+.logo:active {
+  transform: scale(0.95);
 }
 
+/* iOS 胶囊分段滑块式顶部菜单（彻底去除 Android 风格下划线） */
 .top-menu {
   border-bottom: none !important;
-  height: 60px;
+  background: rgba(118, 118, 128, 0.1) !important;
+  padding: 4px !important;
+  border-radius: 999px !important;
+  height: 40px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 :deep(.el-menu--horizontal > .el-menu-item) {
-  height: 60px;
-  line-height: 60px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #64748b;
-  border-bottom: 2px solid transparent !important;
+  height: 32px !important;
+  line-height: 32px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: rgba(60, 60, 67, 0.76) !important;
+  border-bottom: none !important;
+  background: transparent !important;
+  transition:
+    background-color 0.25s var(--ios-spring),
+    color 0.2s ease,
+    transform 0.22s var(--ios-spring-bouncy),
+    box-shadow 0.25s var(--ios-spring) !important;
+}
+:deep(.el-menu--horizontal > .el-menu-item:hover) {
+  color: #000000 !important;
+  background: rgba(255, 255, 255, 0.45) !important;
+}
+:deep(.el-menu--horizontal > .el-menu-item:active) {
+  transform: scale(0.94);
 }
 :deep(.el-menu--horizontal > .el-menu-item.is-active) {
-  color: #3b82f6 !important;
-  border-bottom: 2px solid #3b82f6 !important;
-  background-color: transparent !important;
+  color: var(--ios-blue) !important;
+  font-weight: 650 !important;
+  background-color: #ffffff !important;
+  border-bottom: none !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
 }
 
-/* API Key 顶部胶囊按钮 */
+/* API Key 顶部灵动胶囊按钮 */
 .api-key-pill {
   display: inline-flex;
   align-items: center;
@@ -590,45 +628,66 @@ const handleLogout = () => {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.3s var(--ios-spring-bouncy), background-color 0.2s ease, box-shadow 0.2s ease;
   user-select: none;
+}
+.api-key-pill:active {
+  transform: scale(0.95);
 }
 
 .pill-custom-active {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+  background: rgba(52, 199, 89, 0.14);
+  color: #1d9a43;
+  border: 0.5px solid rgba(52, 199, 89, 0.35);
 }
 .pill-custom-active:hover {
-  background: #d1fae5;
+  background: rgba(52, 199, 89, 0.2);
 }
 
 .pill-free-trial {
-  background: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--ios-blue);
+  border: 0.5px solid rgba(0, 122, 255, 0.26);
 }
 .pill-free-trial:hover {
-  background: #dbeafe;
+  background: rgba(0, 122, 255, 0.17);
 }
 
 .pill-exhausted {
-  background: #fff7ed;
-  color: #ea580c;
-  border: 1px solid #fed7aa;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c96e00;
+  border: 0.5px solid rgba(255, 149, 0, 0.35);
 }
 .pill-exhausted:hover {
-  background: #ffedd5;
+  background: rgba(255, 149, 0, 0.22);
 }
 
 .notification {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(118, 118, 128, 0.09);
   cursor: pointer;
-  color: #64748b;
+  color: rgba(60, 60, 67, 0.78);
   display: flex;
   align-items: center;
+  justify-content: center;
+  transition: transform 0.28s var(--ios-spring-bouncy), background-color 0.2s ease, color 0.2s ease;
 }
 .notification:hover {
-  color: #3b82f6;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ios-blue);
+  animation: iosBellSwing 0.5s var(--ios-spring-bouncy);
+}
+.notification:active {
+  transform: scale(0.9);
+}
+
+@keyframes iosBellSwing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(12deg); }
+  55% { transform: rotate(-10deg); }
+  80% { transform: rotate(5deg); }
 }
 
 .user-dropdown {
@@ -636,115 +695,143 @@ const handleLogout = () => {
   align-items: center;
   cursor: pointer;
   gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.08);
+  transition: transform 0.28s var(--ios-spring-bouncy), background-color 0.2s ease;
+}
+.user-dropdown:hover {
+  background: rgba(118, 118, 128, 0.14);
+}
+.user-dropdown:active {
+  transform: scale(0.96);
 }
 .username {
-  font-size: 14px;
-  font-weight: 500;
-  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ios-label-primary);
 }
 
 /* 主体容器 */
 .main-body {
-  height: calc(100vh - 60px);
+  height: calc(100vh - 62px);
   overflow: hidden;
 }
 
-/* Aside 样式 */
+/* iPadOS 18 悬浮半透明毛玻璃圆角侧边栏 */
 .layout-aside {
-  background-color: #ffffff;
-  border-right: 1px solid #e2e8f0;
-  padding-top: 16px;
+  width: 236px !important;
+  margin: 12px 0 12px 14px;
+  padding: 12px 0;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: saturate(180%) blur(26px);
+  -webkit-backdrop-filter: saturate(180%) blur(26px);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.03);
+  overflow-y: auto;
 }
 
 .side-menu {
-  border-right: none;
+  border-right: none !important;
+  background: transparent !important;
 }
 :deep(.side-menu .el-menu-item) {
-  height: 48px;
-  line-height: 48px;
-  margin: 4px 16px;
-  padding: 0 18px !important;
-  border-radius: 12px;
-  color: #475569;
+  height: 44px;
+  line-height: 44px;
+  margin: 3px 10px;
+  padding: 0 12px !important;
+  border-radius: 13px;
+  color: #2c2c2e;
   font-weight: 500;
   display: flex;
   align-items: center;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-:deep(.side-menu .el-menu-item.is-active) {
-  background-color: #eff6ff;
-  color: #3b82f6;
-  font-weight: 600;
+  transition:
+    background-color 0.22s var(--ios-spring),
+    color 0.2s ease,
+    transform 0.26s var(--ios-spring-bouncy),
+    box-shadow 0.22s var(--ios-spring);
 }
 :deep(.side-menu .el-menu-item:hover) {
-  background-color: #f8fafc;
-  transform: translateX(2px);
+  background-color: rgba(118, 118, 128, 0.09);
+}
+:deep(.side-menu .el-menu-item:active) {
+  transform: scale(0.965);
+}
+:deep(.side-menu .el-menu-item.is-active) {
+  background-color: rgba(0, 122, 255, 0.12);
+  color: var(--ios-blue);
+  font-weight: 650;
 }
 
+/* 仿 iOS「设置」App 圆角方形彩色图标块 (Squircle Icon Tile) */
 .menu-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  font-size: 16px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 14px;
   line-height: 1;
   text-align: center;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  transition: transform 0.28s var(--ios-spring-bouncy);
+}
+:deep(.side-menu .el-menu-item:hover) .menu-icon,
+:deep(.side-menu .el-menu-item.is-active) .menu-icon {
+  transform: scale(1.07);
 }
 
+.tile-blue   { background: linear-gradient(180deg, #3395ff 0%, #007aff 100%); }
+.tile-green  { background: linear-gradient(180deg, #4cd964 0%, #34c759 100%); }
+.tile-orange { background: linear-gradient(180deg, #ffb340 0%, #ff9500 100%); }
+.tile-indigo { background: linear-gradient(180deg, #7472e8 0%, #5856d6 100%); }
+.tile-purple { background: linear-gradient(180deg, #bf5af2 0%, #af52de 100%); }
+.tile-pink   { background: linear-gradient(180deg, #ff6482 0%, #ff2d55 100%); }
+.tile-teal   { background: linear-gradient(180deg, #5ac8fa 0%, #30b0c7 100%); }
+.tile-gray   { background: linear-gradient(180deg, #aeaeb2 0%, #8e8e93 100%); }
+
 .menu-text {
-  margin-left: 12px;
-  font-size: 14px;
+  margin-left: 11px;
+  font-size: 13.8px;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .menu-divider {
-  margin: 16px 16px 8px 16px;
-  padding: 0 18px;
+  margin: 8px 14px 6px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
 }
 
-.divider-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  font-size: 14px;
-  line-height: 1;
-  text-align: center;
-  flex-shrink: 0;
-}
-
 .divider-text {
-  margin-left: 12px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.08em;
+  color: rgba(60, 60, 67, 0.45);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .role-badge {
-  margin-left: 4px;
+  margin-left: 2px;
   font-weight: 600;
   font-size: 11px;
 }
 
 /* Main 样式 */
 .layout-main {
-  padding: 24px 32px;
+  padding: 20px 26px;
   overflow-y: auto;
   box-sizing: border-box;
 }
 .layout-main.compact-main {
-  padding: 12px 18px;
+  padding: 12px 16px;
   overflow-y: hidden;
 }
 @media (max-width: 1024px) {
@@ -905,18 +992,20 @@ const handleLogout = () => {
   gap: 8px;
 }
 
-/* 页面切换动画 */
-.fade-transform-leave-active,
+/* iOS App 层级阻尼弹簧页面切换动画 */
 .fade-transform-enter-active {
-  transition: all 0.3s;
+  transition: opacity 0.36s var(--ios-spring), transform 0.38s var(--ios-spring);
+}
+.fade-transform-leave-active {
+  transition: opacity 0.16s ease, transform 0.18s ease;
 }
 .fade-transform-enter-from {
   opacity: 0;
-  transform: translateX(-15px);
+  transform: translateY(10px) scale(0.988);
 }
 .fade-transform-leave-to {
   opacity: 0;
-  transform: translateX(15px);
+  transform: translateY(-6px) scale(0.994);
 }
 @media (max-width: 800px) {
   .layout-header { padding: 0 12px; }

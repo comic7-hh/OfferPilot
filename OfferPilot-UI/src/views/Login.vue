@@ -4,12 +4,13 @@ import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import request from '../utils/request';
 import { useRouter } from 'vue-router';
-import { Monitor, Document, Aim } from '@element-plus/icons-vue';
+import { Monitor, Document, Aim, Right } from '@element-plus/icons-vue';
 import BrandLogo from '../components/BrandLogo.vue';
 
 const router = useRouter();
 const isLogin = ref(true);
 const loading = ref(false);
+const shakeForm = ref(false);
 
 const loginFormRef = ref<FormInstance>();
 const registerFormRef = ref<FormInstance>();
@@ -28,6 +29,16 @@ const registerForm = reactive({
   captchaCode: '',
   uuid: ''
 });
+
+const triggerIosShake = () => {
+  shakeForm.value = false;
+  requestAnimationFrame(() => {
+    shakeForm.value = true;
+    setTimeout(() => {
+      shakeForm.value = false;
+    }, 440);
+  });
+};
 
 // 自定义正则与强校验规则
 const validateAccount = (_rule: any, value: string, callback: any) => {
@@ -61,13 +72,12 @@ const registerRules = reactive<FormRules>({
   account: [{ required: true, validator: validateAccount, trigger: 'blur' }],
   username: [
     { required: true, message: '请设置一个用户名', trigger: 'blur' },
-    // 异步拦截首尾空格
-    { 
+    {
       validator: (_rule: any, value: string, callback: any) => {
         if (value.trim() === '') callback(new Error('用户名不能全为空格'));
         else callback();
       },
-      trigger: 'blur' 
+      trigger: 'blur'
     }
   ],
   password: [
@@ -78,7 +88,6 @@ const registerRules = reactive<FormRules>({
   captchaCode: [{ required: true, message: '请输入右侧的图形验证码', trigger: 'blur' }]
 });
 
-// 验证码图片
 const captchaUrl = ref('');
 
 const refreshCaptcha = async () => {
@@ -93,7 +102,6 @@ const refreshCaptcha = async () => {
 
 const toggleMode = () => {
   isLogin.value = !isLogin.value;
-  // 切换到注册页面时刷新一次验证码，且清空表单
   if (!isLogin.value) {
     registerFormRef.value?.resetFields();
     refreshCaptcha();
@@ -105,29 +113,31 @@ const toggleMode = () => {
 const handleLogin = async () => {
   if (!loginFormRef.value) return;
   await loginFormRef.value.validate(async (valid) => {
-    if (valid) {
-      loading.value = true;
-      try {
-        const res: any = await request.post('/api/auth/login', {
-          account: loginForm.account.trim(),
-          password: loginForm.password
-        });
-        localStorage.setItem('accessToken', res.accessToken);
-        localStorage.setItem('refreshToken', res.refreshToken);
-        localStorage.setItem('userRole', res.role || 'USER');
-        localStorage.setItem('userEmail', res.email || loginForm.account.trim());
-        ElMessage.success('欢迎回来！');
-        
-        // 角色分流：管理员直接进入监控管理台，普通求职者进入个人工作台
-        if (res.role === 'ADMIN') {
-          router.push('/admin/overview');
-        } else {
-          router.push('/dashboard');
-        }
-      } catch (error) {
-      } finally {
-        loading.value = false;
+    if (!valid) {
+      triggerIosShake();
+      return;
+    }
+    loading.value = true;
+    try {
+      const res: any = await request.post('/api/auth/login', {
+        account: loginForm.account.trim(),
+        password: loginForm.password
+      });
+      localStorage.setItem('accessToken', res.accessToken);
+      localStorage.setItem('refreshToken', res.refreshToken);
+      localStorage.setItem('userRole', res.role || 'USER');
+      localStorage.setItem('userEmail', res.email || loginForm.account.trim());
+      ElMessage.success('欢迎回来！');
+
+      if (res.role === 'ADMIN') {
+        router.push('/admin/overview');
+      } else {
+        router.push('/dashboard');
       }
+    } catch {
+      triggerIosShake();
+    } finally {
+      loading.value = false;
     }
   });
 };
@@ -135,24 +145,27 @@ const handleLogin = async () => {
 const handleRegister = async () => {
   if (!registerFormRef.value) return;
   await registerFormRef.value.validate(async (valid) => {
-    if (valid) {
-      loading.value = true;
-      try {
-        await request.post('/api/auth/register', {
-          account: registerForm.account.trim(),
-          username: registerForm.username.trim(), // 提交前二次去重
-          password: registerForm.password,
-          captchaCode: registerForm.captchaCode,
-          uuid: registerForm.uuid
-        });
-        ElMessage.success('账号创建成功，快登录试试吧');
-        toggleMode();
-      } catch (error) {
-        refreshCaptcha();
-        registerForm.captchaCode = '';
-      } finally {
-        loading.value = false;
-      }
+    if (!valid) {
+      triggerIosShake();
+      return;
+    }
+    loading.value = true;
+    try {
+      await request.post('/api/auth/register', {
+        account: registerForm.account.trim(),
+        username: registerForm.username.trim(),
+        password: registerForm.password,
+        captchaCode: registerForm.captchaCode,
+        uuid: registerForm.uuid
+      });
+      ElMessage.success('账号创建成功，快登录试试吧');
+      toggleMode();
+    } catch {
+      triggerIosShake();
+      refreshCaptcha();
+      registerForm.captchaCode = '';
+    } finally {
+      loading.value = false;
     }
   });
 };
@@ -160,37 +173,40 @@ const handleRegister = async () => {
 
 <template>
   <div class="page-container">
-    <div class="main-card">
-      
+    <!-- Apple iCloud 流体光晕氛围背景 -->
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+
+    <div class="main-card" :class="{ 'ios-shake': shakeForm }">
       <!-- 左侧品牌与特性区 -->
       <div class="brand-side">
-        <div class="brand-bg-pattern"></div>
         <div class="brand-content">
           <div class="brand-header">
             <BrandLogo size="lg" />
           </div>
-          <p class="slogan">找到更适合你的岗位，准备更有底气的面试</p>
-          
+          <p class="slogan">找到更契合你的岗位，从容应对每一场技术对答</p>
+
           <div class="feature-list">
             <div class="feature-card">
-              <div class="feature-icon"><el-icon><Aim /></el-icon></div>
+              <div class="feature-icon icon-blue"><el-icon><Aim /></el-icon></div>
               <div class="feature-text">
-                <h3>岗位匹配</h3>
-                <p>分析职位要求与个人技能差距</p>
+                <h3>智能岗位匹配</h3>
+                <p>实时对标 JD 技能缺口，定制防幻觉专属简历</p>
               </div>
             </div>
             <div class="feature-card">
-              <div class="feature-icon"><el-icon><Document /></el-icon></div>
+              <div class="feature-icon icon-indigo"><el-icon><Document /></el-icon></div>
               <div class="feature-text">
-                <h3>简历优化</h3>
-                <p>生成具有针对性的可确认修改建议</p>
+                <h3>高保真多套简历</h3>
+                <p>全维度解析证件照与经历，一键切换大厂 A4 模板</p>
               </div>
             </div>
             <div class="feature-card">
-              <div class="feature-icon"><el-icon><Monitor /></el-icon></div>
+              <div class="feature-icon icon-green"><el-icon><Monitor /></el-icon></div>
               <div class="feature-text">
-                <h3>模拟面试</h3>
-                <p>围绕目标岗位进行真实的问答训练</p>
+                <h3>对话式模拟面试</h3>
+                <p>自适应深挖追问、破题提示与错题本闭环沉淀</p>
               </div>
             </div>
           </div>
@@ -202,22 +218,22 @@ const handleRegister = async () => {
         <div class="form-header">
           <transition name="fade-up" mode="out-in">
             <div v-if="isLogin" key="title-login">
-              <h2 class="card-title">欢迎回来</h2>
-              <p class="card-subtitle">继续你的求职规划之旅</p>
+              <h2 class="card-title">登录 OfferPilot</h2>
+              <p class="card-subtitle">使用你的账号继续智能求职之旅</p>
             </div>
             <div v-else key="title-register">
-              <h2 class="card-title">创建账号</h2>
-              <p class="card-subtitle">开始规划你的求职路径</p>
+              <h2 class="card-title">创建新账号</h2>
+              <p class="card-subtitle">一分钟开启一站式求职领航空间</p>
             </div>
           </transition>
         </div>
 
         <div class="form-body">
           <transition name="slide-fade" mode="out-in">
-            
-            <!-- 登录视图 (替换为 el-form) -->
+            <!-- 登录视图 -->
             <el-form
-              v-if="isLogin" key="form-login"
+              v-if="isLogin"
+              key="form-login"
               ref="loginFormRef"
               :model="loginForm"
               :rules="loginRules"
@@ -226,28 +242,43 @@ const handleRegister = async () => {
               hide-required-asterisk
             >
               <el-form-item label="账号" prop="account">
-                <el-input v-model="loginForm.account" placeholder="用户名 / 邮箱 / 手机号" class="ios-input" @keyup.enter="handleLogin"/>
+                <el-input
+                  v-model="loginForm.account"
+                  placeholder="用户名 / 邮箱 / 手机号"
+                  class="ios-input"
+                  @keyup.enter="handleLogin"
+                />
               </el-form-item>
               <el-form-item label="密码" prop="password">
-                <el-input v-model="loginForm.password" type="password" show-password placeholder="请输入密码" class="ios-input" @keyup.enter="handleLogin"/>
+                <el-input
+                  v-model="loginForm.password"
+                  type="password"
+                  show-password
+                  placeholder="请输入登录密码"
+                  class="ios-input"
+                  @keyup.enter="handleLogin"
+                />
               </el-form-item>
-              
+
               <div class="options">
-                <el-checkbox v-model="loginForm.remember">记住我</el-checkbox>
-                <a href="#" class="forgot-link">忘记密码？</a>
+                <el-checkbox v-model="loginForm.remember">保持登录</el-checkbox>
+                <a href="#" class="forgot-link" @click.prevent="ElMessage.info('如需重置密码请联系管理员或在安全控制台操作')">
+                  忘记密码？
+                </a>
               </div>
               <el-button type="primary" class="submit-btn" :loading="loading" @click="handleLogin">
                 登 录
                 <el-icon class="btn-icon"><Right /></el-icon>
               </el-button>
               <div class="switch-mode">
-                还没有账号？ <a href="#" @click.prevent="toggleMode">立即注册</a>
+                还没有账号？ <a href="#" @click.prevent="toggleMode">立即创建 →</a>
               </div>
             </el-form>
 
-            <!-- 注册视图 (替换为 el-form) -->
+            <!-- 注册视图 -->
             <el-form
-              v-else key="form-register"
+              v-else
+              key="form-register"
               ref="registerFormRef"
               :model="registerForm"
               :rules="registerRules"
@@ -256,102 +287,168 @@ const handleRegister = async () => {
               hide-required-asterisk
             >
               <el-form-item label="联系方式" prop="account">
-                <el-input v-model="registerForm.account" placeholder="输入邮箱或手机号注册" class="ios-input" />
-              </el-form-item>
-              
-              <el-form-item label="用户名" prop="username">
-                <el-input v-model="registerForm.username" placeholder="请设置登录用户名" class="ios-input" />
+                <el-input v-model="registerForm.account" placeholder="输入邮箱或 11 位手机号" class="ios-input" />
               </el-form-item>
 
-              <!-- 密码双栏 -->
+              <el-form-item label="用户名" prop="username">
+                <el-input v-model="registerForm.username" placeholder="设置你的昵称或登录名" class="ios-input" />
+              </el-form-item>
+
               <el-row :gutter="12">
                 <el-col :span="12">
                   <el-form-item label="密码" prop="password">
-                    <el-input v-model="registerForm.password" type="password" show-password placeholder="设置密码" class="ios-input" />
+                    <el-input
+                      v-model="registerForm.password"
+                      type="password"
+                      show-password
+                      placeholder="不少于 6 位"
+                      class="ios-input"
+                    />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
                   <el-form-item label="确认密码" prop="confirmPassword">
-                    <el-input v-model="registerForm.confirmPassword" type="password" show-password placeholder="再输一次" class="ios-input" />
+                    <el-input
+                      v-model="registerForm.confirmPassword"
+                      type="password"
+                      show-password
+                      placeholder="再次输入确认"
+                      class="ios-input"
+                    />
                   </el-form-item>
                 </el-col>
               </el-row>
 
-              <el-form-item label="安全验证" prop="captchaCode">
+              <el-form-item label="安全图形验证" prop="captchaCode">
                 <div class="captcha-row">
-                  <el-input v-model="registerForm.captchaCode" placeholder="输入图形验证码" class="ios-input captcha-input" @keyup.enter="handleRegister"/>
-                  <img v-if="captchaUrl" :src="captchaUrl" class="captcha-img" @click="refreshCaptcha" alt="点击刷新" title="点击刷新" />
+                  <el-input
+                    v-model="registerForm.captchaCode"
+                    placeholder="输入右侧字符"
+                    class="ios-input captcha-input"
+                    @keyup.enter="handleRegister"
+                  />
+                  <img
+                    v-if="captchaUrl"
+                    :src="captchaUrl"
+                    class="captcha-img"
+                    @click="refreshCaptcha"
+                    alt="点击刷新"
+                    title="点击换一张"
+                  />
                 </div>
               </el-form-item>
 
-              <el-button type="primary" class="submit-btn register-btn" :loading="loading" @click="handleRegister">
-                注 册
+              <el-button type="primary" class="submit-btn" :loading="loading" @click="handleRegister">
+                创建账号
                 <el-icon class="btn-icon"><Right /></el-icon>
               </el-button>
               <div class="switch-mode">
-                已有账号？ <a href="#" @click.prevent="toggleMode">去登录</a>
+                已有账号？ <a href="#" @click.prevent="toggleMode">返回登录 →</a>
               </div>
             </el-form>
-
           </transition>
         </div>
       </div>
     </div>
-    
-    <!-- 全局绝对居中底部声明，剥离出白底卡片 -->
+
     <div class="global-trust-note">
-      注册即表示你同意服务条款与隐私政策。你的简历仅用于个性化分析。
+      登录即代表你同意服务条款与隐私保护说明 · 你的简历与专属 API 密钥均受加密保护
     </div>
   </div>
 </template>
 
 <style scoped>
 .page-container {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
-  min-height: 720px;
-  overflow: auto; /* 在极小屏幕下提供滚动能力，防止内容截断 */
-  background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+  min-height: 700px;
+  overflow: auto;
+  background-color: #f2f2f7;
   align-items: center;
   justify-content: center;
 }
 
+/* Apple 流体极光背景呼吸光晕 */
+.ambient-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(76px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+  animation: orbFloat 18s ease-in-out infinite alternate;
+}
+.orb-1 {
+  width: 440px;
+  height: 440px;
+  left: -90px;
+  top: -80px;
+  background: radial-gradient(circle, rgba(0, 122, 255, 0.34), transparent 70%);
+}
+.orb-2 {
+  width: 500px;
+  height: 500px;
+  right: -120px;
+  bottom: -110px;
+  background: radial-gradient(circle, rgba(88, 86, 214, 0.28), transparent 70%);
+  animation-delay: -6s;
+}
+.orb-3 {
+  width: 340px;
+  height: 340px;
+  right: 24%;
+  top: 10%;
+  background: radial-gradient(circle, rgba(48, 176, 199, 0.24), transparent 70%);
+  animation-delay: -11s;
+}
+
+@keyframes orbFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(28px, -22px) scale(1.08); }
+}
+
 .main-card {
-  width: 1040px; 
-  height: 600px; /* 适当压缩整体高度适配屏幕 */
-  background: #fff;
-  border-radius: 24px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0,0,0,0.05);
+  position: relative;
+  z-index: 1;
+  width: 1040px;
+  max-width: 94vw;
+  min-height: 600px;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: saturate(190%) blur(32px);
+  -webkit-backdrop-filter: saturate(190%) blur(32px);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 30px;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.085), 0 2px 8px rgba(0, 0, 0, 0.04);
   display: flex;
   overflow: hidden;
   flex-shrink: 0;
-  margin-top: auto; /* 将自身与底部的声明对齐到适中位置 */
-  margin-bottom: 30px;
+  margin-top: auto;
+  margin-bottom: 26px;
+  animation: iosSpringFadeUp 0.52s var(--ios-spring) both;
+}
+
+/* iOS 经典密码错误左右轻微摇晃动效 */
+.main-card.ios-shake {
+  animation: iosShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 .brand-side {
-  flex: 0 0 50%;
-  background: linear-gradient(135deg, #e6f0fa 0%, #eff4f9 100%);
+  flex: 0 0 49%;
+  background: linear-gradient(145deg, rgba(0, 122, 255, 0.08) 0%, rgba(88, 86, 214, 0.06) 100%);
   display: flex;
-  align-items: flex-start; /* 顶部对齐 */
+  align-items: flex-start;
   justify-content: center;
   position: relative;
-  border-right: 1px solid rgba(255, 255, 255, 0.5);
-  padding-top: 60px; /* 统一的顶部留白标尺 */
-}
-
-.brand-bg-pattern {
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.05) 0%, transparent 60%);
-  pointer-events: none;
+  border-right: 0.5px solid rgba(60, 60, 67, 0.1);
+  padding: 58px 38px 40px;
 }
 
 .brand-content {
   position: relative;
   z-index: 1;
-  max-width: 400px;
+  max-width: 390px;
   width: 100%;
 }
 
@@ -359,171 +456,118 @@ const handleRegister = async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
-}
-
-.logo-icon {
-  width: 42px;
-  height: 42px;
-  background: #3b82f6;
-  color: #fff;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-}
-
-.logo-title {
-  font-size: 28px;
-  font-weight: 700;
-  margin: 0;
-  color: #1e293b;
-  letter-spacing: -0.5px;
+  margin-bottom: 14px;
 }
 
 .slogan {
-  font-size: 16px;
-  color: #64748b;
-  margin-bottom: 40px;
-  line-height: 1.5;
+  font-size: 15.5px;
+  color: rgba(60, 60, 67, 0.72);
+  margin-bottom: 36px;
+  line-height: 1.55;
 }
 
 .feature-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .feature-card {
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  padding: 16px 20px;
-  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 0.5px solid rgba(255, 255, 255, 0.92);
+  padding: 16px 18px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  gap: 15px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  transition: transform 0.34s var(--ios-spring-bouncy), box-shadow 0.28s var(--ios-spring), background-color 0.2s ease;
 }
-
 .feature-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.08);
-  background: rgba(255, 255, 255, 0.9);
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: 0 12px 28px rgba(0, 122, 255, 0.09);
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .feature-icon {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: #eef2f6;
-  color: #3b82f6;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
   flex-shrink: 0;
-  transition: all 0.3s ease;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
 }
-
-.feature-card:hover .feature-icon {
-  background: #3b82f6;
-  color: #fff;
-}
-
-.feature-text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
+.icon-blue   { background: linear-gradient(180deg, #3395ff 0%, #007aff 100%); }
+.icon-indigo { background: linear-gradient(180deg, #7472e8 0%, #5856d6 100%); }
+.icon-green  { background: linear-gradient(180deg, #4cd964 0%, #34c759 100%); }
 
 .feature-text h3 {
-  margin: 0 0 4px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #334155;
+  margin: 0 0 3px 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  color: #1c1c1e;
 }
-
 .feature-text p {
   margin: 0;
-  font-size: 13px;
-  color: #64748b;
-  line-height: 1.4;
+  font-size: 12.8px;
+  color: rgba(60, 60, 67, 0.68);
+  line-height: 1.45;
 }
 
 .form-side {
-  flex: 0 0 50%;
-  background-color: #ffffff;
-  padding: 60px 50px 30px; /* 强制顶部留白 60px 锁齐左侧 */
+  flex: 1;
+  background: rgba(255, 255, 255, 0.68);
+  padding: 58px 50px 30px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start; /* 顶部对齐 */
+  justify-content: flex-start;
 }
 
 .form-header {
-  margin-bottom: 24px;
-  height: 60px;
+  margin-bottom: 22px;
+  min-height: 58px;
 }
 
 .card-title {
-  font-size: 26px;
-  color: #0f172a;
+  font-size: 27px;
+  color: #1c1c1e;
   margin: 0 0 6px 0;
-  font-weight: 700;
+  font-weight: 750;
+  letter-spacing: -0.025em;
 }
-
 .card-subtitle {
   margin: 0;
   font-size: 14px;
-  color: #64748b;
+  color: rgba(60, 60, 67, 0.65);
 }
 
 .form-body {
   position: relative;
-  min-height: 380px; 
+  min-height: 380px;
 }
 
-.form-wrapper {
-  width: 100%;
-}
-
-/* 覆盖 el-form-item 的底层样式，保持间距舒适度 */
 :deep(.el-form-item) {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
-
 :deep(.el-form-item__label) {
-  padding-bottom: 4px;
+  padding-bottom: 5px;
   line-height: 1.2;
   font-size: 13px;
-  font-weight: 500;
-  color: #475569;
+  font-weight: 600;
+  color: rgba(60, 60, 67, 0.78);
 }
-
 :deep(.ios-input .el-input__wrapper) {
-  height: 48px;
-  border-radius: 12px;
-  background-color: #f8fafc;
-  box-shadow: inset 0 0 0 1px #e2e8f0 !important;
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  height: 46px;
+  border-radius: 14px !important;
 }
-
-:deep(.ios-input .el-input__wrapper.is-focus) {
-  background-color: #fff;
-  box-shadow: inset 0 0 0 1px #3b82f6, 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
-}
-
 :deep(.ios-input .el-input__inner) {
   font-size: 15px;
-  color: #1e293b;
-}
-
-:deep(.el-form-item__error) {
-  padding-top: 4px;
-  font-size: 12px;
+  color: #1c1c1e;
 }
 
 .captcha-row {
@@ -532,127 +576,113 @@ const handleRegister = async () => {
   align-items: center;
   width: 100%;
 }
-
 .captcha-input {
   flex: 1;
 }
-
 .captcha-img {
-  width: 120px;
-  height: 48px;
-  border-radius: 12px;
+  width: 122px;
+  height: 46px;
+  border-radius: 13px;
   cursor: pointer;
-  border: 1px solid #e2e8f0;
-  transition: opacity 0.2s;
+  border: 0.5px solid rgba(60, 60, 67, 0.14);
+  transition: transform 0.24s var(--ios-spring-bouncy), opacity 0.2s ease;
   object-fit: cover;
 }
-
 .captcha-img:hover {
-  opacity: 0.8;
+  opacity: 0.88;
+}
+.captcha-img:active {
+  transform: scale(0.95);
 }
 
 .options {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
-
 .forgot-link {
-  font-size: 14px;
-  color: #3b82f6;
+  font-size: 13.5px;
+  color: var(--ios-blue);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 550;
 }
-
 .forgot-link:hover {
-  color: #2563eb;
+  text-decoration: underline;
 }
 
 .submit-btn {
   width: 100%;
   height: 48px;
   font-size: 16px;
-  font-weight: 600;
-  border-radius: 12px;
-  background-color: #1e293b;
-  border: none;
-  transition: all 0.3s;
+  font-weight: 650 !important;
+  border-radius: 14px !important;
   margin-top: 4px;
 }
-
-.submit-btn:hover {
-  background-color: #0f172a;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.15);
-}
-
-.register-btn {
-  background-color: #3b82f6; 
-}
-
-.register-btn:hover {
-  background-color: #2563eb;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
-}
-
 .btn-icon {
   margin-left: 6px;
-  transition: transform 0.3s;
+  transition: transform 0.3s var(--ios-spring-bouncy);
 }
-
 .submit-btn:hover .btn-icon {
   transform: translateX(4px);
 }
 
 .switch-mode {
-  margin-top: 20px;
+  margin-top: 18px;
   text-align: center;
   font-size: 14px;
-  color: #64748b;
+  color: rgba(60, 60, 67, 0.68);
 }
-
 .switch-mode a {
-  color: #3b82f6;
+  color: var(--ios-blue);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 650;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
 }
-
 .switch-mode a:hover {
-  background: rgba(59, 130, 246, 0.05);
-  color: #2563eb;
+  background: rgba(0, 122, 255, 0.08);
 }
 
-/* 全局剥离的底部声明区 */
 .global-trust-note {
-  font-size: 13px;
-  color: #94a3b8;
+  position: relative;
+  z-index: 1;
+  font-size: 12.5px;
+  color: rgba(60, 60, 67, 0.52);
   text-align: center;
   line-height: 1.6;
-  padding-bottom: 24px;
+  padding-bottom: 22px;
   flex-shrink: 0;
 }
 
 .slide-fade-enter-active {
-  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transition: opacity 0.38s var(--ios-spring), transform 0.42s var(--ios-spring-bouncy);
 }
 .slide-fade-leave-active {
-  transition: all 0.2s ease;
+  transition: opacity 0.16s ease, transform 0.18s ease;
 }
 .slide-fade-enter-from {
-  transform: translateX(20px);
+  transform: translateX(18px) scale(0.985);
   opacity: 0;
 }
 .slide-fade-leave-to {
-  transform: translateX(-20px);
+  transform: translateX(-14px) scale(0.99);
   opacity: 0;
 }
 
-.fade-up-enter-active, .fade-up-leave-active {
-  transition: all 0.3s ease;
+.fade-up-enter-active {
+  transition: all 0.34s var(--ios-spring);
 }
-.fade-up-enter-from { opacity: 0; transform: translateY(10px); }
-.fade-up-leave-to { opacity: 0; transform: translateY(-10px); }
+.fade-up-leave-active {
+  transition: all 0.15s ease;
+}
+.fade-up-enter-from { opacity: 0; transform: translateY(8px); }
+.fade-up-leave-to { opacity: 0; transform: translateY(-8px); }
+
+@media (max-width: 880px) {
+  .brand-side { display: none; }
+  .main-card { width: 460px; }
+  .form-side { padding: 44px 32px 28px; }
+}
 </style>

@@ -1,6 +1,9 @@
-/* 全局圆角与柔和现代质感设计规范 */
+/* ==========================================================================
+   Apple Human Interface Guidelines (iOS 17/18) Global UI & Spring Motion Engine
+   ========================================================================== */
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body, #app {
@@ -11,99 +14,453 @@ html, body, #app {
   overflow: hidden;
 }
 
-/* 1. 弹窗 (Dialog)、抽屉与确认框 (MessageBox) */
-.el-dialog, .el-message-box {
-  border-radius: 22px !important;
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.12) !important;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+/* 0. iOS 极细圆润半透明滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-.el-drawer.rtl {
-  border-radius: 24px 0 0 24px !important;
-  overflow: hidden;
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(60, 60, 67, 0.2);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(60, 60, 67, 0.36);
 }
 
+/* ==========================================================================
+   1. 灵动岛风格顶部胶囊通知 (Dynamic Island Toast - el-message)
+   ========================================================================== */
+.el-message {
+  border-radius: 9999px !important;
+  padding: 10px 20px !important;
+  min-width: auto !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: saturate(200%) blur(28px) !important;
+  -webkit-backdrop-filter: saturate(200%) blur(28px) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+  transition: opacity 0.28s var(--ios-spring), transform 0.38s var(--ios-spring-bouncy), top 0.32s var(--ios-spring) !important;
+}
+.el-message .el-message__content {
+  color: #1c1c1e !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  letter-spacing: -0.01em;
+}
+.el-message--success .el-message__icon { color: var(--ios-green) !important; font-size: 17px !important; }
+.el-message--warning .el-message__icon { color: var(--ios-orange) !important; font-size: 17px !important; }
+.el-message--error .el-message__icon   { color: var(--ios-red) !important; font-size: 17px !important; }
+.el-message--info .el-message__icon    { color: var(--ios-blue) !important; font-size: 17px !important; }
+
+.el-message-fade-enter-from,
+.el-message-fade-leave-to {
+  opacity: 0 !important;
+  transform: translate(-50%, -22px) scale(0.84) !important;
+}
+
+/* ==========================================================================
+   2. 100% 原生 iOS UIAlertController 确认框 (el-message-box)
+   ========================================================================== */
 .el-overlay {
-  backdrop-filter: blur(6px);
-  background-color: rgba(15, 23, 42, 0.28) !important;
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  background-color: rgba(0, 0, 0, 0.26) !important;
+  transition: opacity 0.28s var(--ios-spring) !important;
 }
 
-.el-dialog__header, .el-message-box__header {
+.el-message-box {
+  width: 310px !important;
+  max-width: 90vw !important;
+  padding: 0 !important;
+  border-radius: 22px !important;
+  background: rgba(250, 250, 252, 0.9) !important;
+  backdrop-filter: saturate(190%) blur(32px) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(32px) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.82) !important;
+  box-shadow: var(--ios-shadow-sheet) !important;
+  overflow: hidden !important;
+  animation: iosAlertPop 0.34s var(--ios-spring-bouncy);
+}
+.el-message-box:has(.el-message-box__input) {
+  width: 340px !important;
+}
+.el-message-box__header {
+  padding: 22px 20px 6px !important;
+  text-align: center !important;
+}
+.el-message-box__headerbtn {
+  display: none !important; /* 原生 iOS Alert 无右上角关闭叉号 */
+}
+.el-message-box__title {
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  color: #000000 !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+.el-message-box__content {
+  padding: 4px 20px 20px !important;
+  text-align: center !important;
+  color: rgba(60, 60, 67, 0.78) !important;
+  font-size: 13.5px !important;
+  line-height: 1.48 !important;
+}
+.el-message-box__container {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.el-message-box__status {
+  position: static !important;
+  transform: none !important;
+  font-size: 28px !important;
+}
+.el-message-box__message p {
+  text-align: center !important;
+  line-height: 1.5 !important;
+}
+.el-message-box__input {
+  padding-top: 12px !important;
+}
+.el-message-box__input .el-input__wrapper {
+  background: #ffffff !important;
+  border-radius: 10px !important;
+  box-shadow: 0 0 0 0.5px rgba(60, 60, 67, 0.22) inset !important;
+}
+.el-message-box__btns {
+  padding: 0 !important;
+  margin-top: 2px !important;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.22) !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+}
+.el-message-box__btns .el-button {
+  flex: 1 1 50% !important;
+  margin: 0 !important;
+  height: 46px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ios-blue) !important;
+  font-size: 16.5px !important;
+  font-weight: 400 !important;
+  transition: background-color 0.12s ease !important;
+}
+.el-message-box__btns .el-button + .el-button {
+  border-left: 0.5px solid rgba(60, 60, 67, 0.22) !important;
+  font-weight: 600 !important;
+}
+.el-message-box__btns .el-button--danger,
+.el-message-box__btns .el-button--warning {
+  color: var(--ios-red) !important;
+}
+.el-message-box__btns .el-button:hover {
+  background: rgba(60, 60, 67, 0.05) !important;
+}
+.el-message-box__btns .el-button:active {
+  background: rgba(60, 60, 67, 0.12) !important;
+  transform: none !important;
+}
+
+/* ==========================================================================
+   3. iOS Sheet 模态对话框与圆角侧滑抽屉 (el-dialog & el-drawer)
+   ========================================================================== */
+.el-dialog {
+  border-radius: 26px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: var(--ios-blur) !important;
+  -webkit-backdrop-filter: var(--ios-blur) !important;
+  box-shadow: var(--ios-shadow-sheet) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.85) !important;
+  overflow: hidden;
+}
+.el-dialog__header {
   padding: 22px 24px 14px !important;
   margin-right: 0 !important;
 }
-.el-dialog__title, .el-message-box__title {
+.el-dialog__title {
   font-weight: 700 !important;
-  color: #0f172a !important;
+  font-size: 18px !important;
+  letter-spacing: -0.02em;
+  color: var(--ios-label-primary) !important;
+}
+/* iOS Sheet 标志性浅灰圆形关闭按钮 */
+.el-dialog__headerbtn,
+.el-drawer__close-btn {
+  top: 18px !important;
+  right: 18px !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  background: var(--ios-fill-tertiary) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: transform 0.25s var(--ios-spring-bouncy), background-color 0.2s ease !important;
+}
+.el-drawer__close-btn {
+  position: static !important;
+}
+.el-dialog__headerbtn:hover,
+.el-drawer__close-btn:hover {
+  background: rgba(118, 118, 128, 0.2) !important;
+}
+.el-dialog__headerbtn:active,
+.el-drawer__close-btn:active {
+  transform: scale(0.88) !important;
+}
+.el-dialog__headerbtn .el-dialog__close,
+.el-drawer__close-btn .el-icon {
+  color: rgba(60, 60, 67, 0.65) !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
 }
 
-/* 2. 全局按钮圆角化（未加 round/circle 的普通按钮统一 12px 圆角） */
+.dialog-fade-enter-active .el-dialog {
+  animation: iosSheetIn 0.38s var(--ios-spring-sheet);
+}
+.dialog-fade-leave-active .el-dialog {
+  animation: iosSheetOut 0.22s ease forwards;
+}
+
+.el-drawer.rtl {
+  border-radius: 26px 0 0 26px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: var(--ios-blur) !important;
+  -webkit-backdrop-filter: var(--ios-blur) !important;
+  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.12) !important;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   4. 全局按钮：iOS 触觉按压微缩 + 物理弹簧释放回弹 (Tactile Press)
+   ========================================================================== */
+.el-button {
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  transition:
+    transform 0.34s var(--ios-spring-bouncy),
+    background-color 0.2s ease,
+    box-shadow 0.25s var(--ios-spring),
+    border-color 0.2s ease,
+    color 0.2s ease !important;
+}
 .el-button:not(.is-circle):not(.is-round):not(.is-link):not(.is-text) {
-  border-radius: 12px !important;
-  font-weight: 500;
-  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+  border-radius: 13px !important;
+}
+.el-button:not(:disabled):not(.is-link):active {
+  transform: scale(0.955) !important;
+  transition-duration: 0.09s !important;
 }
 
-.el-dialog__footer .el-button:not(.is-round),
-.el-message-box__btns .el-button:not(.is-round) {
-  border-radius: 12px !important;
-  padding: 9px 20px !important;
-  height: auto !important;
+/* iOS 立体柔光主按钮 */
+.el-button--primary:not(.is-plain):not(.is-text):not(.is-link):not(:disabled) {
+  background: linear-gradient(180deg, #1987ff 0%, #007aff 100%) !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px rgba(0, 122, 255, 0.24), 0 1px 2px rgba(0, 122, 255, 0.16) !important;
+}
+.el-button--primary:not(.is-plain):not(.is-text):not(.is-link):not(:disabled):hover {
+  background: linear-gradient(180deg, #2b90ff 0%, #0071eb 100%) !important;
+  box-shadow: 0 8px 22px rgba(0, 122, 255, 0.32), 0 2px 4px rgba(0, 122, 255, 0.2) !important;
 }
 
-/* 3. 全局输入框、选择器、文本域圆角与柔和底色 */
+/* iOS 次级半透明填充按钮 (Tinted / Gray Filled Style) */
+.el-button--default:not(.is-text):not(.is-link):not(:disabled) {
+  background: rgba(118, 118, 128, 0.1) !important;
+  border-color: transparent !important;
+  color: var(--ios-label-primary) !important;
+}
+.el-button--default:not(.is-text):not(.is-link):not(:disabled):hover {
+  background: rgba(118, 118, 128, 0.16) !important;
+  color: var(--ios-blue) !important;
+}
+.el-button--primary.is-plain:not(:disabled) {
+  background: rgba(0, 122, 255, 0.1) !important;
+  border-color: transparent !important;
+  color: var(--ios-blue) !important;
+}
+.el-button--primary.is-plain:not(:disabled):hover {
+  background: rgba(0, 122, 255, 0.17) !important;
+}
+.el-button--success.is-plain:not(:disabled) {
+  background: rgba(52, 199, 89, 0.12) !important;
+  border-color: transparent !important;
+  color: #1f9d45 !important;
+}
+.el-button--danger.is-plain:not(:disabled) {
+  background: rgba(255, 59, 48, 0.1) !important;
+  border-color: transparent !important;
+  color: var(--ios-red) !important;
+}
+
+/* ==========================================================================
+   5. 原生 UISwitch 果冻开关 (50x30 + #34C759 + 按下横向弹性拉伸)
+   ========================================================================== */
+.el-switch {
+  height: 30px !important;
+  line-height: 30px !important;
+}
+.el-switch .el-switch__core {
+  min-width: 50px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  border: none !important;
+  background: rgba(120, 120, 128, 0.18) !important;
+  padding: 2px !important;
+  transition: background-color 0.26s ease !important;
+}
+.el-switch.is-checked .el-switch__core {
+  background: var(--ios-green) !important;
+}
+.el-switch .el-switch__core .el-switch__action {
+  width: 26px !important;
+  height: 26px !important;
+  left: 2px !important;
+  background: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16), 0 3px 1px rgba(0, 0, 0, 0.06) !important;
+  transition: all 0.32s var(--ios-spring-bouncy) !important;
+}
+.el-switch.is-checked .el-switch__core .el-switch__action {
+  left: calc(100% - 28px) !important;
+}
+/* 真机按压果冻微拉长动效 */
+.el-switch:not(.is-disabled):active .el-switch__core .el-switch__action {
+  width: 31px !important;
+}
+.el-switch.is-checked:not(.is-disabled):active .el-switch__core .el-switch__action {
+  left: calc(100% - 33px) !important;
+}
+
+/* ==========================================================================
+   6. 原生 UISegmentedControl 分段控制器 & iOS 圆形勾选框 & 立体圆滑块
+   ========================================================================== */
+.el-radio-group {
+  background: var(--ios-fill-tertiary) !important;
+  padding: 3px !important;
+  border-radius: 12px !important;
+  gap: 3px;
+}
+.el-radio-button__inner {
+  border: none !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: rgba(60, 60, 67, 0.78) !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transition:
+    background-color 0.24s var(--ios-spring),
+    color 0.2s ease,
+    transform 0.22s var(--ios-spring-bouncy),
+    box-shadow 0.24s var(--ios-spring) !important;
+}
+.el-radio-button:active .el-radio-button__inner {
+  transform: scale(0.96);
+}
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 650 !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* iOS Reminders 风格圆形勾选框 */
+.el-checkbox__inner {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50% !important;
+  border: 1.6px solid #c7c7cc !important;
+  background-color: #ffffff !important;
+  transition: all 0.25s var(--ios-spring-bouncy) !important;
+}
+.el-checkbox__inner::after {
+  width: 4.5px !important;
+  height: 9px !important;
+  left: 6px !important;
+  top: 2.5px !important;
+  border-width: 2px !important;
+}
+.el-checkbox__input.is-checked .el-checkbox__inner {
+  background-color: var(--ios-blue) !important;
+  border-color: var(--ios-blue) !important;
+  animation: iosCheckBounce 0.34s var(--ios-spring-bouncy);
+}
+
+/* iOS 原生纯白立体圆滑块 (UISlider) */
+.el-slider__runway {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background-color: rgba(120, 120, 128, 0.16) !important;
+}
+.el-slider__bar {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background-color: var(--ios-blue) !important;
+}
+.el-slider__button {
+  width: 24px !important;
+  height: 24px !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.05) !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  transition: transform 0.22s var(--ios-spring-bouncy) !important;
+}
+.el-slider__button:hover,
+.el-slider__button.dragging {
+  transform: scale(1.14) !important;
+}
+
+/* ==========================================================================
+   7. 输入框、选择器、下拉气泡、折叠面板与卡片触觉交互
+   ========================================================================== */
 .el-input__wrapper,
 .el-select__wrapper {
-  border-radius: 12px !important;
-  background-color: #f8fafc !important;
-  box-shadow: 0 0 0 1px #e2e8f0 inset !important;
+  border-radius: 13px !important;
+  background-color: rgba(118, 118, 128, 0.085) !important;
+  box-shadow: 0 0 0 1px transparent inset !important;
   padding-top: 3px;
   padding-bottom: 3px;
-  transition: all 0.2s ease !important;
+  transition: all 0.24s var(--ios-spring) !important;
 }
-
 .el-input__wrapper:hover,
 .el-select__wrapper:hover {
-  background-color: #f1f5f9 !important;
-  box-shadow: 0 0 0 1px #cbd5e1 inset !important;
+  background-color: rgba(118, 118, 128, 0.125) !important;
 }
-
 .el-input__wrapper.is-focus,
 .el-select__wrapper.is-focused {
   background-color: #ffffff !important;
-  box-shadow: 0 0 0 1.5px #3b82f6 inset, 0 0 0 4px rgba(59, 130, 246, 0.1) !important;
+  box-shadow: 0 0 0 1.5px var(--ios-blue) inset, 0 0 0 4px rgba(0, 122, 255, 0.14) !important;
 }
 
 .el-textarea__inner {
-  border-radius: 14px !important;
-  background-color: #f8fafc !important;
-  box-shadow: 0 0 0 1px #e2e8f0 inset !important;
+  border-radius: 15px !important;
+  background-color: rgba(118, 118, 128, 0.075) !important;
+  box-shadow: 0 0 0 1px transparent inset !important;
   padding: 12px 14px !important;
-  transition: all 0.2s ease !important;
+  transition: all 0.24s var(--ios-spring) !important;
 }
-
 .el-textarea__inner:hover {
-  box-shadow: 0 0 0 1px #cbd5e1 inset !important;
+  background-color: rgba(118, 118, 128, 0.11) !important;
 }
-
 .el-textarea__inner:focus {
   background-color: #ffffff !important;
-  box-shadow: 0 0 0 1.5px #3b82f6 inset, 0 0 0 4px rgba(59, 130, 246, 0.1) !important;
+  box-shadow: 0 0 0 1.5px var(--ios-blue) inset, 0 0 0 4px rgba(0, 122, 255, 0.14) !important;
 }
 
-/* 4. 数字步进器 (InputNumber) 去除生硬方格，改为一体圆角胶囊盒 */
+/* 数字步进器 (iOS 胶囊步进器) */
 .el-input-number {
-  border-radius: 12px !important;
+  border-radius: 13px !important;
   overflow: hidden;
-}
-.el-input-number .el-input__wrapper {
-  border-radius: 12px !important;
 }
 .el-input-number__decrease,
 .el-input-number__increase {
-  background: #eff3f8 !important;
+  background: rgba(255, 255, 255, 0.85) !important;
   border: none !important;
-  color: #334155 !important;
+  color: var(--ios-label-primary) !important;
   border-radius: 9px !important;
   top: 4px !important;
   bottom: 4px !important;
@@ -111,78 +468,55 @@ html, body, #app {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.18s var(--ios-spring-bouncy), background-color 0.2s ease !important;
 }
 .el-input-number__decrease { left: 4px !important; }
 .el-input-number__increase { right: 4px !important; }
-.el-input-number__decrease:hover,
-.el-input-number__increase:hover {
-  background: #dbeafe !important;
-  color: #2563eb !important;
+.el-input-number__decrease:active,
+.el-input-number__increase:active {
+  transform: scale(0.88);
 }
 
-/* 5. 分段单选按钮组 (RadioButton Group) 升级为 iOS 圆角胶囊分段器 */
-.el-radio-group {
-  background: #edf2f7;
-  padding: 4px;
-  border-radius: 14px;
-  gap: 4px;
-}
-.el-radio-button__inner {
-  border: none !important;
-  border-radius: 10px !important;
-  background: transparent !important;
-  color: #475569 !important;
-  font-weight: 500 !important;
-  box-shadow: none !important;
-  transition: all 0.2s ease !important;
-}
-.el-radio-button__original-radio:checked + .el-radio-button__inner {
-  background: #ffffff !important;
-  color: #2563eb !important;
-  font-weight: 600 !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
-}
-
-/* 6. 下拉弹出框、标签、警告条、表格与折叠面板圆角化 */
+/* 下拉菜单与浮层 (iOS Context Menu 毛玻璃风格) */
 .el-popper {
   border-radius: 16px !important;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.09) !important;
-  border: 1px solid #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: saturate(190%) blur(28px) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(28px) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.05) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.82) !important;
   overflow: hidden;
 }
-.el-select-dropdown__item {
-  border-radius: 9px !important;
+.el-select-dropdown__item,
+.el-dropdown-menu__item {
+  border-radius: 10px !important;
   margin: 2px 6px !important;
+  font-weight: 500;
+  transition: background-color 0.15s ease, transform 0.15s var(--ios-spring) !important;
+}
+.el-select-dropdown__item.is-hovering,
+.el-dropdown-menu__item:hover {
+  background-color: rgba(0, 122, 255, 0.1) !important;
+  color: var(--ios-blue) !important;
 }
 .el-dropdown-menu {
-  border-radius: 14px !important;
+  background: transparent !important;
   padding: 6px !important;
 }
-.el-dropdown-menu__item {
-  border-radius: 9px !important;
-  margin: 2px 4px !important;
-}
-.el-alert {
-  border-radius: 14px !important;
-}
-.el-tag:not(.is-round) {
-  border-radius: 8px !important;
-}
-.el-table {
-  border-radius: 14px !important;
-  overflow: hidden;
-}
-.el-collapse {
-  border-top: none !important;
-  border-bottom: none !important;
-}
+
+.el-alert { border-radius: 16px !important; }
+.el-tag:not(.is-round) { border-radius: 9px !important; }
+.el-table { border-radius: 16px !important; overflow: hidden; }
+.el-collapse { border-top: none !important; border-bottom: none !important; }
 .el-collapse-item {
-  background: #f8fafc;
-  border: 1px solid #eef2f6;
-  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.055);
+  border: 0.5px solid var(--ios-hairline);
+  border-radius: 16px;
   padding: 0 16px;
   margin-bottom: 10px;
   overflow: hidden;
+  transition: background-color 0.22s ease;
 }
 .el-collapse-item__header,
 .el-collapse-item__wrap {
@@ -190,10 +524,111 @@ html, body, #app {
   border-bottom: none !important;
 }
 .el-upload-dragger {
-  border-radius: 18px !important;
+  border-radius: 20px !important;
+  background: rgba(118, 118, 128, 0.04) !important;
+  transition: transform 0.28s var(--ios-spring), border-color 0.2s ease !important;
+}
+.el-upload-dragger:hover {
+  transform: scale(1.008);
+  border-color: var(--ios-blue) !important;
 }
 
-/* 7. 全局打印安全兜底：彻底屏蔽所有悬浮弹窗、通知与导航外壳 */
+/* ==========================================================================
+   8. Apple 物理弹簧关键帧库与卡片级联入场 (Spring Keyframes)
+   ========================================================================== */
+@keyframes iosAlertPop {
+  0% { opacity: 0; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes iosSheetIn {
+  0% { opacity: 0; transform: scale(0.93) translateY(18px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes iosSheetOut {
+  0% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(0.96) translateY(10px); }
+}
+
+@keyframes iosCheckBounce {
+  0% { transform: scale(0.75); }
+  55% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes iosSpringFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iosBubblePopLeft {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iosBubblePopRight {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iosShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+/* 全站核心卡片自动赋予丝滑 iOS 弹簧浮现与交互反馈 */
+.panel-card,
+.growth-panel,
+.stat-card,
+.persona-card,
+.kpi,
+.skill-hit-card {
+  animation: iosSpringFadeUp 0.46s var(--ios-spring) both;
+}
+
+/* 可点击列表项/卡片通用 iOS 触觉按压反馈 */
+.job-card:active,
+.growth-record:active,
+.history-card:active,
+.clickable-metric:active,
+.clickable-todo:active,
+.persona-card:active {
+  transform: scale(0.975) !important;
+  transition-duration: 0.1s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   9. 全局打印安全兜底：彻底屏蔽毛玻璃、阴影与位移，确保 A4 PDF 100% 纯净
+   ========================================================================== */
 @media print {
   .layout-header,
   .layout-aside,
@@ -211,5 +646,9 @@ html, body, #app {
     overflow: visible !important;
     padding: 0 !important;
     margin: 0 !important;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
   }
 }

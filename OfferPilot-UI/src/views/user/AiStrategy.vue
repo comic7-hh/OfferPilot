@@ -90,13 +90,13 @@ onMounted(fetchStrategy);
 .page-head h2 { margin: 0 0 6px; color: #0f172a; }
 .page-head p { margin: 0; color: #64748b; font-size: 14px; }
 .head-actions { display: flex; gap: 10px; }
-.card { background: #fff; border-radius: 18px; padding: 24px; border: 1px solid #f1f5f9; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
-.card h3 { margin: 0 0 16px; font-size: 17px; color: #0f172a; }
-.hint { margin: -8px 0 16px; font-size: 13px; color: #64748b; }
+.card { background: rgba(255, 255, 255, 0.86); backdrop-filter: saturate(180%) blur(22px); border-radius: 24px; padding: 24px; border: 0.5px solid rgba(255, 255, 255, 0.88); box-shadow: var(--ios-shadow-card); animation: iosSpringFadeUp 0.44s var(--ios-spring) both; }
+.card h3 { margin: 0 0 16px; font-size: 17px; color: #1c1c1e; }
+.hint { margin: -8px 0 16px; font-size: 13px; color: rgba(60, 60, 67, 0.65); }
 .persona-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.persona-card { border: 2px solid #e2e8f0; border-radius: 14px; padding: 16px; cursor: pointer; transition: all .2s; background: #f8fafc; }
-.persona-card:hover { border-color: #93c5fd; }
-.persona-card.active { border-color: #3b82f6; background: #eff6ff; box-shadow: 0 4px 14px rgba(59,130,246,.15); }
+.persona-card { border: 1.5px solid transparent; border-radius: 20px; padding: 18px; cursor: pointer; transition: transform 0.32s var(--ios-spring-bouncy), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s var(--ios-spring); background: rgba(118, 118, 128, 0.07); }
+.persona-card:hover { background: rgba(118, 118, 128, 0.11); transform: translateY(-3px); }
+.persona-card.active { border-color: var(--ios-blue); background: rgba(0, 122, 255, 0.09); box-shadow: 0 8px 22px rgba(0, 122, 255, 0.14); transform: translateY(-2px); }
 .p-icon { font-size: 26px; margin-bottom: 8px; }
 .p-name { font-weight: 700; color: #0f172a; margin-bottom: 6px; }
 .p-desc { font-size: 12.5px; color: #64748b; line-height: 1.6; }

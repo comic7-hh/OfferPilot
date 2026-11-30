@@ -1084,24 +1084,26 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #334155;
+  border: 0.5px solid rgba(60, 60, 67, 0.12);
+  background: rgba(118, 118, 128, 0.08);
+  color: #1c1c1e;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.28s var(--ios-spring-bouncy), background-color 0.2s ease, color 0.2s ease;
 }
 .tool-pill-btn:hover:not(:disabled) {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #2563eb;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ios-blue);
+}
+.tool-pill-btn:active:not(:disabled) {
+  transform: scale(0.93);
 }
 .tool-pill-btn.active {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: var(--ios-blue);
+  border-color: var(--ios-blue);
   color: #ffffff;
 }
 .tool-pill-btn:disabled {
@@ -1197,17 +1199,21 @@ onBeforeUnmount(() => {
 }
 .ai-question-bubble {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-top-left-radius: 8px;
-  color: #0f172a;
+  border: 0.5px solid rgba(60, 60, 67, 0.12);
+  border-top-left-radius: 7px;
+  color: #1c1c1e;
   font-weight: 500;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.035);
+  transform-origin: left top;
+  animation: iosBubblePopLeft 0.38s var(--ios-spring-bouncy) both;
 }
 .user-answer-bubble {
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  background: linear-gradient(180deg, #198bff 0%, #007aff 100%);
   color: #ffffff;
-  border-bottom-right-radius: 8px;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.16);
+  border-bottom-right-radius: 7px;
+  box-shadow: 0 8px 20px rgba(0, 122, 255, 0.2);
+  transform-origin: right bottom;
+  animation: iosBubblePopRight 0.36s var(--ios-spring-bouncy) both;
 }
 
 .pre-wrap {
@@ -1284,13 +1290,14 @@ onBeforeUnmount(() => {
   max-width: 96%;
 }
 .coach-feedback-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 14px 18px;
+  background: rgba(248, 250, 252, 0.92);
+  border: 0.5px solid rgba(60, 60, 67, 0.11);
+  border-radius: 22px;
+  padding: 15px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: iosSpringFadeUp 0.42s var(--ios-spring) both;
 }
 .coach-card-top {
   display: flex;
@@ -1522,18 +1529,21 @@ onBeforeUnmount(() => {
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background: linear-gradient(180deg, #198bff 0%, #007aff 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.2s ease;
-  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.24);
+  transition: transform 0.28s var(--ios-spring-bouncy), box-shadow 0.2s ease, background-color 0.2s ease;
+  box-shadow: 0 5px 14px rgba(0, 122, 255, 0.28);
 }
 .send-orb-btn:hover:not(:disabled) {
-  transform: scale(1.06);
+  transform: scale(1.07);
+}
+.send-orb-btn:active:not(:disabled) {
+  transform: scale(0.91);
 }
 .send-orb-btn:disabled {
   background: #cbd5e1;

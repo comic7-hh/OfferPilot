@@ -656,34 +656,37 @@ onMounted(reload);
 }
 .ios-segmented {
   display: inline-flex;
-  background: #e9eef6;
-  padding: 4px;
+  background: var(--ios-fill-tertiary);
+  padding: 3.5px;
   border-radius: 999px;
-  gap: 4px;
+  gap: 3px;
 }
 .seg-btn {
   border: none;
   background: transparent;
-  padding: 8px 18px;
+  padding: 7px 17px;
   border-radius: 999px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #475569;
+  color: rgba(60, 60, 67, 0.76);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.22s ease;
+  transition: transform 0.25s var(--ios-spring-bouncy), background-color 0.22s var(--ios-spring), color 0.2s ease, box-shadow 0.22s var(--ios-spring);
+}
+.seg-btn:active {
+  transform: scale(0.95);
 }
 .seg-btn.active {
   background: #ffffff;
-  color: #2563eb;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  color: #000000;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .seg-badge {
   padding: 1px 7px;
   border-radius: 999px;
-  background: #ef4444;
+  background: var(--ios-red);
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;

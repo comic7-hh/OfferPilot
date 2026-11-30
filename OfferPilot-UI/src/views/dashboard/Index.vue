@@ -619,20 +619,23 @@ const handleContinueInterview = () => {
   margin: 0 auto;
 }
 
-/* 面板通用样式 */
+/* 面板通用样式 (iOS Home Screen Widgets 质感) */
 .panel-card {
-  background: #ffffff;
-  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-radius: 24px;
   padding: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-  margin-bottom: 24px;
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  border: 1px solid #f1f5f9;
+  box-shadow: var(--ios-shadow-card);
+  margin-bottom: 22px;
+  transition: transform 0.36s var(--ios-spring-bouncy), box-shadow 0.3s var(--ios-spring), background-color 0.2s ease;
+  border: 0.5px solid rgba(255, 255, 255, 0.88);
 }
 
 .panel-card.hover-up:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.05);
+  transform: translateY(-4px) scale(1.006);
+  box-shadow: var(--ios-shadow-hover);
+  background: rgba(255, 255, 255, 0.95);
 }
 
 .panel-header {
@@ -660,17 +663,19 @@ const handleContinueInterview = () => {
   color: #94a3b8;
 }
 
-/* Banner 区 */
+/* Banner 区 (Apple 冰川流体光感卡片) */
 .welcome-banner {
-  background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
-  border-radius: 22px;
+  background: linear-gradient(135deg, #d8ecff 0%, #e7f1ff 50%, #ede8ff 100%);
+  border: 0.5px solid rgba(255, 255, 255, 0.92);
+  border-radius: 26px;
   padding: 32px 40px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(59, 130, 246, 0.08);
+  box-shadow: 0 12px 34px rgba(0, 122, 255, 0.09), 0 1px 3px rgba(0, 0, 0, 0.03);
+  animation: iosSpringFadeUp 0.48s var(--ios-spring) both;
 }
 
 .banner-content {
@@ -732,16 +737,22 @@ const handleContinueInterview = () => {
 .circle {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.48);
+  animation: bannerOrbFloat 9s ease-in-out infinite alternate;
 }
 .c1 {
-  width: 200px; height: 200px;
-  right: -50px; top: -50px;
+  width: 210px; height: 210px;
+  right: -45px; top: -50px;
 }
 .c2 {
   width: 300px; height: 300px;
-  right: 150px; bottom: -100px;
-  background: rgba(255, 255, 255, 0.2);
+  right: 140px; bottom: -110px;
+  background: rgba(255, 255, 255, 0.28);
+  animation-delay: -4s;
+}
+@keyframes bannerOrbFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-14px, 10px) scale(1.06); }
 }
 
 /* 进度与准备度区 */
