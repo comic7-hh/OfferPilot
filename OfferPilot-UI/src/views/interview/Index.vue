@@ -20,6 +20,7 @@ import { listResumes } from '../../api/resume';
 import { answerInterview, getInterview, getInterviewHint, listInterviews, startInterview } from '../../api/interview';
 import type { Interview, InterviewSummary } from '../../api/interview';
 import { collectSessionWeakQuestions, collectSingleQuestion } from '../../api/questionBank';
+import InterviewStrategyPopover from '../../components/InterviewStrategyPopover.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -471,17 +472,20 @@ onBeforeUnmount(() => {
 
             <div class="setup-submit-row">
               <span class="privacy-tip">🔒 对话草稿浏览器本地实时防丢，请勿在回答中输入真实隐私密码</span>
-              <el-button
-                type="primary"
-                size="large"
-                round
-                native-type="submit"
-                class="launch-btn"
-                :disabled="!resumeId || !jobId || loading"
-                :loading="busy"
-              >
-                {{ busy ? 'AI 面试官正在研读简历出题…' : '✦ 开启沉浸式文字对答' }}
-              </el-button>
+              <div class="setup-launch-group">
+                <InterviewStrategyPopover :disabled="busy" placement="top" />
+                <el-button
+                  type="primary"
+                  size="large"
+                  round
+                  native-type="submit"
+                  class="launch-btn"
+                  :disabled="!resumeId || !jobId || loading"
+                  :loading="busy"
+                >
+                  {{ busy ? 'AI 面试官正在研读简历出题…' : '✦ 开启沉浸式文字对答' }}
+                </el-button>
+              </div>
             </div>
           </el-form>
         </div>
@@ -705,7 +709,7 @@ onBeforeUnmount(() => {
                   </button>
 
                   <div class="composer-right-ops">
-                    <span class="shortcut-mini">Enter 发送 · Shift+Enter 换行</span>
+                    <InterviewStrategyPopover :disabled="busy" placement="top" />
                     <button
                       type="button"
                       class="send-orb-btn"
@@ -992,6 +996,12 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
+  flex-wrap: wrap;
+}
+.setup-launch-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
 }
 .privacy-tip {
